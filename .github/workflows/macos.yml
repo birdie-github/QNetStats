@@ -1,4 +1,4 @@
-name: Windows and macOS build and package
+name: macOS Apple Silicon (Qt 6)
 
 on:
   push:
@@ -11,89 +11,26 @@ permissions:
   contents: read
 
 jobs:
-  windows:
-    name: Windows x64 (Qt 6)
-    runs-on: windows-2022
-    timeout-minutes: 30
-    defaults:
-      run:
-        shell: msys2 {0}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install Windows build dependencies
-        uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-cmake
-            mingw-w64-ucrt-x86_64-ninja
-            mingw-w64-ucrt-x86_64-qt6-base
-            mingw-w64-ucrt-x86_64-qt6-svg
-            mingw-w64-ucrt-x86_64-ntldd
-
-      - name: Build QNetStats
-        run: |
-          set -euo pipefail
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_QT=6
-          cmake --build build --parallel "$(nproc)"
-
-      - name: Deploy Qt and runtime dependencies
-        run: |
-          set -euo pipefail
-          deploy_dir=build/package
-          mkdir -p "$deploy_dir"
-          cp build/qnetstats.exe "$deploy_dir/"
-          cp COPYING "$deploy_dir/LICENSE.txt"
-          windeployqt6 \
-            --release \
-            --compiler-runtime \
-            --no-translations \
-            --no-opengl-sw \
-            --verbose 1 \
-            "$deploy_dir/qnetstats.exe"
-
-          # windeployqt handles Qt plugins; ntldd also finds the libraries
-          # supplied by MSYS2 that Qt and those plugins depend on.
-          find "$deploy_dir" \( -iname '*.exe' -o -iname '*.dll' \) -print0 |
-          while IFS= read -r -d '' binary; do
-            ntldd -R "$binary"
-          done > build/runtime-dependencies.txt
-          awk '$2 == "=>" {
-            path=$3
-            gsub(/\\/, "/", path)
-            if (tolower(path) ~ /\/ucrt64\/bin\//)
-              print $1
-          }' build/runtime-dependencies.txt |
-          sort -fu |
-          while IFS= read -r dll; do
-            src="/ucrt64/bin/$dll"
-            test -f "$src"
-            if [ ! -f "$deploy_dir/$dll" ]; then
-              cp -a "$src" "$deploy_dir/"
-            fi
-          done
-          test -f "$deploy_dir/platforms/qwindows.dll"
-
-      - name: Upload Windows package
-        uses: actions/upload-artifact@v4
-        with:
-          name: QNetStats-Windows-x64-Qt6-${{ github.sha }}
-          path: build/package/
-          if-no-files-found: error
-          retention-days: 14
-
   macos:
     name: macOS Apple Silicon package (Qt 6)
     runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+
+      - name: Read project metadata
+        shell: bash
+        run: |
+          {
+            echo "PROJECT_NAME=$(jq -r '.identity.name' project.json)"
+            echo "PROJECT_BINARY=$(jq -r '.identity.name | ascii_downcase' project.json)"
+            echo "PROJECT_VERSION=$(jq -r '.release.version' project.json)"
+          } >> "$GITHUB_ENV"
+
       - name: Install macOS build dependencies
         run: brew install cmake ninja qt
 
-      - name: Build QNetStats
+      - name: Build ${{ env.PROJECT_NAME }}
         run: |
           set -euo pipefail
           qt_prefix="$(brew --prefix qt)"
@@ -110,10 +47,10 @@ jobs:
           qt_bin="$qt_prefix/bin"
           export PATH="$qt_bin:$PATH"
           cd build
-          bundle=QNetStats.app
+          bundle="$PROJECT_NAME.app"
           test -d "$bundle"
           test "$(uname -m)" = "arm64"
-          lipo "$bundle/Contents/MacOS/QNetStats" -verify_arch "arm64"
+          lipo "$bundle/Contents/MacOS/$PROJECT_NAME" -verify_arch "arm64"
           cp ../COPYING "$bundle/Contents/Resources/LICENSE.txt"
 
           # Stage the plugin types used by this Widgets application. Keep all
@@ -207,19 +144,19 @@ jobs:
           # for this ad-hoc beta bundle, not a Developer ID/notarization workflow.
           codesign --force --deep --sign - "$bundle"
           codesign --verify --deep --strict --verbose=2 "$bundle"
-          dmg_stage="$(mktemp -d "$RUNNER_TEMP/qnetstats-dmg.XXXXXX")"
+          dmg_stage="$(mktemp -d "$RUNNER_TEMP/$PROJECT_BINARY-dmg.XXXXXX")"
           ditto "$bundle" "$dmg_stage/$bundle"
           ln -s /Applications "$dmg_stage/Applications"
-          hdiutil create -volname "QNetStats" -srcfolder "$dmg_stage" \
-            -format UDZO "QNetStats.dmg"
-          hdiutil verify "QNetStats.dmg"
+          hdiutil create -volname "$PROJECT_NAME" -srcfolder "$dmg_stage" \
+            -format UDZO "$PROJECT_NAME.dmg"
+          hdiutil verify "$PROJECT_NAME.dmg"
           mkdir -p package
-          mv QNetStats.dmg "package/QNetStats-macOS-arm64-Qt6.dmg"
+          mv "$PROJECT_NAME.dmg" "package/$PROJECT_NAME-macOS-arm64-Qt6.dmg"
 
       - name: Upload macOS package
         uses: actions/upload-artifact@v4
         with:
-          name: QNetStats-macOS-arm64-Qt6-${{ github.sha }}
+          name: ${{ env.PROJECT_NAME }}-macOS-arm64-Qt6-${{ github.sha }}
           path: build/package/*.dmg
           if-no-files-found: error
           retention-days: 14
