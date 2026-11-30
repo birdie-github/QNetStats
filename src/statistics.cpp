@@ -234,7 +234,7 @@ void Statistics::setupStatsTable() {
 	for (int row = 0; row < 4; ++row) {
 		for (int col = 0; col < 6; ++col) {
 			auto *item = new QTableWidgetItem(col == 0 ? labels[row] : QString());
-			item->setTextAlignment(int(alignments[col]));
+			item->setTextAlignment(alignments[col]);
 			mStatsTable->setItem(row, col, item);
 		}
 	}

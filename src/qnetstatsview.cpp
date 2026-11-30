@@ -27,6 +27,7 @@
 #include <QFileInfo>
 #endif
 #include <algorithm>
+#include <QApplication>
 #include <QTimer>
 #include <QMenu>
 #include <QAction>
