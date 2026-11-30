@@ -13,12 +13,12 @@ class QShowEvent;
 class QHideEvent;
 class QKeyEvent;
 class Chart;
+class QFrame;
 class QHBoxLayout;
 class QLabel;
 class QPushButton;
 class QRadioButton;
 class QTabWidget;
-class QTableWidget;
 class QVBoxLayout;
 
 class Statistics : public QDialog {
@@ -43,7 +43,8 @@ private:
 	QHBoxLayout *mChart;
 	QLabel *mMaxSpeed;
 	QTabWidget *tabWidget;
-	QTableWidget *mStatsTable;
+	QFrame *mStatsTable;
+	QLabel *mStatsCells[4][6]{};
 	QRadioButton *mScopeOs;
 	QRadioButton *mScopeSession;
 	QLabel *mIP;

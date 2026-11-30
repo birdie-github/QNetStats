@@ -2,26 +2,24 @@
 #include "chart.h"
 #include "projectinfo.h"
 #include "qnetstatsview.h"
-#include <QAbstractItemView>
 #include <QApplication>
 #include <QFontMetrics>
+#include <QFrame>
 #include <QGridLayout>
 #include <QGuiApplication>
 #include <QHBoxLayout>
-#include <QHeaderView>
 #include <QHideEvent>
 #include <QHostAddress>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QNetworkInterface>
+#include <QPainter>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QShowEvent>
 #include <QStringList>
 #include <QTabWidget>
-#include <QTableWidget>
-#include <QTableWidgetItem>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWindow>
@@ -54,6 +52,38 @@ std::pair<QString, QString> splitFormattedSize(const QString &formatted, const Q
 		return {formatted, unitSuffix};
 	return {formatted.left(sep), formatted.mid(sep + 1) + unitSuffix};
 }
+
+class StatsTableFrame final : public QFrame {
+public:
+	explicit StatsTableFrame(QWidget *parent = nullptr) : QFrame(parent) {
+		setFrameShape(QFrame::StyledPanel);
+		setFrameShadow(QFrame::Sunken);
+		setBackgroundRole(QPalette::Base);
+		setAutoFillBackground(true);
+		setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+	}
+
+	void setGrid(QGridLayout *grid) { mGrid = grid; }
+
+protected:
+	void paintEvent(QPaintEvent *event) override {
+		if (mGrid) {
+			QPainter painter(this);
+			const QRect content = contentsRect();
+			painter.setClipRect(content);
+			const QBrush altBrush = palette().alternateBase();
+			for (int row : {1, 3}) {
+				const QRect cell = mGrid->cellRect(row, 0);
+				if (cell.isValid())
+					painter.fillRect(QRect(content.left(), cell.top(), content.width(), cell.height()), altBrush);
+			}
+		}
+		QFrame::paintEvent(event);
+	}
+
+private:
+	QGridLayout *mGrid = nullptr;
+};
 }
 
 Statistics::Statistics(QNetStatsView *parent)
@@ -159,7 +189,7 @@ QWidget *Statistics::createStatisticsTab() {
 	auto *tab = new QWidget(tabWidget);
 	auto *layout = new QVBoxLayout(tab);
 
-	mStatsTable = new QTableWidget(tab);
+	mStatsTable = new StatsTableFrame(tab);
 	setupStatsTable();
 	layout->addWidget(mStatsTable);
 
@@ -171,6 +201,7 @@ QWidget *Statistics::createStatisticsTab() {
 	scopeRow->addWidget(mScopeSession);
 	scopeRow->addStretch();
 	layout->addLayout(scopeRow);
+	layout->addStretch();
 	return tab;
 }
 
@@ -194,29 +225,15 @@ QWidget *Statistics::createDetailsTab() {
 }
 
 void Statistics::setupStatsTable() {
-	mStatsTable->setRowCount(4);
-	mStatsTable->setColumnCount(6);
-	mStatsTable->setAlternatingRowColors(true);
-	mStatsTable->setShowGrid(false);
-	mStatsTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
-	mStatsTable->setSelectionMode(QAbstractItemView::NoSelection);
-	mStatsTable->setFocusPolicy(Qt::NoFocus);
-	mStatsTable->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-	mStatsTable->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-	mStatsTable->horizontalHeader()->hide();
-	mStatsTable->verticalHeader()->hide();
-	mStatsTable->horizontalHeader()->setMinimumSectionSize(0);
-	mStatsTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-	for (int col : {1, 2, 4, 5})
-		mStatsTable->horizontalHeader()->setSectionResizeMode(col, QHeaderView::ResizeToContents);
-	mStatsTable->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Fixed);
-	mStatsTable->setColumnWidth(3, 24);
+	auto *grid = new QGridLayout(mStatsTable);
+	grid->setContentsMargins(6, 0, 6, 0);
+	grid->setHorizontalSpacing(4);
+	grid->setVerticalSpacing(0);
+	grid->setColumnStretch(0, 1);
+	grid->setColumnMinimumWidth(3, 16);
+	static_cast<StatsTableFrame *>(mStatsTable)->setGrid(grid);
 
 	const int rowHeight = qMax(mStatsTable->fontMetrics().height() + 8, 22);
-	mStatsTable->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
-	mStatsTable->verticalHeader()->setDefaultSectionSize(rowHeight);
-	mStatsTable->setFixedHeight(4 * rowHeight + 2 * mStatsTable->frameWidth());
-
 	const QString labels[] = {
 		tr("Received:"),
 		tr("Transmitted:"),
@@ -232,17 +249,22 @@ void Statistics::setupStatsTable() {
 		Qt::AlignLeft | Qt::AlignVCenter
 	};
 	for (int row = 0; row < 4; ++row) {
+		grid->setRowMinimumHeight(row, rowHeight);
 		for (int col = 0; col < 6; ++col) {
-			auto *item = new QTableWidgetItem(col == 0 ? labels[row] : QString());
-			item->setTextAlignment(alignments[col]);
-			mStatsTable->setItem(row, col, item);
+			if (col == 3)
+				continue;
+			auto *label = new QLabel(col == 0 ? labels[row] : QString(), mStatsTable);
+			label->setAlignment(alignments[col]);
+			label->setMinimumHeight(rowHeight);
+			mStatsCells[row][col] = label;
+			grid->addWidget(label, row, col);
 		}
 	}
 }
 
 void Statistics::setTablePair(int row, int numberColumn, const QString &number, const QString &unit) {
-	mStatsTable->item(row, numberColumn)->setText(number);
-	mStatsTable->item(row, numberColumn + 1)->setText(unit);
+	mStatsCells[row][numberColumn]->setText(number);
+	mStatsCells[row][numberColumn + 1]->setText(unit);
 }
 
 void Statistics::updateStatistics() {
@@ -329,14 +351,20 @@ void Statistics::updateCompactLabels() {
 
 void Statistics::updateTabSize(int tabIndex) {
 	if (tabIndex == -1)
-			return;
+		return;
 	for (int i = 0; i < tabWidget->count(); i++) {
-		if (i != tabIndex)
-			tabWidget->widget(i)->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+		if (i != tabIndex) {
+			QWidget *page = tabWidget->widget(i);
+			page->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+			page->setMaximumHeight(0);
+		}
 	}
 
-	tabWidget->widget(tabIndex)->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-	tabWidget->widget(tabIndex)->adjustSize();
+	QWidget *active = tabWidget->widget(tabIndex);
+	active->setMaximumHeight(QWIDGETSIZE_MAX);
+	active->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+	active->adjustSize();
+	tabWidget->updateGeometry();
 }
 
 void Statistics::updateDetailsInterval() {
