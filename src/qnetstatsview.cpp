@@ -171,7 +171,8 @@ QNetStatsView::QNetStatsView(QNetStats *parent, const QString &interface)
 #endif
 	parent->addInterfaceHistoryMenu(mContextMenu);
 	mContextMenu->addAction("Configure Interfaces", parent, &QNetStats::showConfigure);
-	mContextMenu->addAction(tr("Quit %1").arg(QString::fromUtf8(ProjectInfo::Name)), parent, []() { QApplication::quit(); });
+	mContextMenu->addAction(tr("About"), parent, &QNetStats::showAbout);
+	mContextMenu->addAction(tr("Quit"), parent, []() { QApplication::quit(); });
 
 	setupView();
 	mStatistics = new Statistics(this);

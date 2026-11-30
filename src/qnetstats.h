@@ -3,12 +3,14 @@
 
 #include "configure.h"
 #include <QHash>
+#include <QPointer>
 #include <QSystemTrayIcon>
 
 class QNetStatsView;
 class QListWidget;
 class QPushButton;
 class QMenu;
+class QAction;
 
 class QNetStats : public QDialog {
 Q_OBJECT
@@ -30,6 +32,7 @@ public:
 public slots:
 
 	void showConfigure();
+	void showAbout();
 
 	/// Configure dialog Apply button
 	void configApply();
@@ -43,6 +46,8 @@ private:
 	QDialog *mFallbackWindow;
 	QListWidget *mFallbackInterfaces;
 	QPushButton *mFallbackStatistics;
+	QAction *mDonationAction = nullptr;
+	QPointer<QDialog> mAboutDialog;
 
 	void setup();
 

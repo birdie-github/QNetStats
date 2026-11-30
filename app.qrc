@@ -1,5 +1,6 @@
 <!DOCTYPE RCC><RCC version="1.0">
 <qresource>
+    <file>dist/hicolor/32x32/apps/com.birdie-github.QNetStats.png</file>
     <file>resources/embedded/icons/interface.png</file>
     <file>resources/embedded/icons/interface_missing.png</file>
     <file>resources/embedded/themes/Classic/disconnected.png</file>

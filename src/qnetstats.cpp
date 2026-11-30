@@ -1,10 +1,14 @@
 #include "qnetstats.h"
 #include "qnetstatsview.h"
+#include "aboutdialog.h"
 #include "configure.h"
 #include "projectinfo.h"
 
 #include <QApplication>
+#include <QAction>
+#include <QDesktopServices>
 #include <QMenu>
+#include <QUrl>
 #include <QNetworkInterface>
 #include <QSettings>
 #include <QMessageBox>
@@ -123,6 +127,7 @@ QNetStats::QNetStats() : QDialog(nullptr, Qt::Window), mConfigure(nullptr) {
 }
 
 QNetStats::~QNetStats() {
+	delete mAboutDialog;
 	delete mConfigure;
 	delete mFallbackWindow;
 }
@@ -162,6 +167,14 @@ void QNetStats::checkTrayIconsAvailable() {
 }
 
 void QNetStats::setup() {
+#ifdef QNETSTATS_ENABLE_DONATION_BUTTON
+	mDonationAction = new QAction(this);
+	connect(mDonationAction, &QAction::triggered, this, []() {
+		if (!QDesktopServices::openUrl(QUrl(QStringLiteral("https://paypal.me/ArtemTashkinov"))))
+			QMessageBox::warning(nullptr, tr("Open donation page"),
+				tr("Could not open the donation page in your web browser."));
+	});
+#endif
 	mConfigure = new Configure(nullptr);
 	setupBackupTrayIcon();
 	setupFallbackWindow();
@@ -193,7 +206,8 @@ void QNetStats::setupBackupTrayIcon() {
 	mBackupStatisticsMenu = mContextMenu->addMenu(tr("Statistics"));
 	addInterfaceHistoryMenu(mContextMenu);
 	mContextMenu->addAction("Configure Interfaces", this, &QNetStats::showConfigure);
-	mContextMenu->addAction(tr("Quit %1").arg(QString::fromUtf8(ProjectInfo::Name)), this, []() { QApplication::quit(); });
+	mContextMenu->addAction(tr("About"), this, &QNetStats::showAbout);
+	mContextMenu->addAction(tr("Quit"), this, []() { QApplication::quit(); });
 	mBackupTrayIcon->setContextMenu(mContextMenu);
 
 #ifndef Q_OS_MACOS
@@ -224,7 +238,7 @@ void QNetStats::setupFallbackWindow() {
 	mFallbackStatistics->setEnabled(false);
 	mFallbackStatistics->setDefault(true);
 	auto *configure = new QPushButton(tr("Configure Interfaces"), mFallbackWindow);
-	auto *quit = new QPushButton(tr("Quit %1").arg(QString::fromUtf8(ProjectInfo::Name)), mFallbackWindow);
+	auto *quit = new QPushButton(tr("Quit"), mFallbackWindow);
 	buttons->addWidget(mFallbackStatistics);
 	buttons->addWidget(configure);
 	buttons->addWidget(quit);
@@ -296,6 +310,20 @@ void QNetStats::showConfigure() {
 	mConfigure->show();
 	mConfigure->raise();
 	mConfigure->activateWindow();
+}
+
+void QNetStats::showAbout() {
+	if (mAboutDialog) {
+		mAboutDialog->showNormal();
+		mAboutDialog->raise();
+		mAboutDialog->activateWindow();
+		return;
+	}
+	mAboutDialog = createAboutDialog(nullptr, mDonationAction);
+	connect(mAboutDialog, &QDialog::finished, mAboutDialog, &QObject::deleteLater);
+	mAboutDialog->show();
+	mAboutDialog->raise();
+	mAboutDialog->activateWindow();
 }
 
 QString QNetStats::defaultThemeForInterface(const QString &name) {

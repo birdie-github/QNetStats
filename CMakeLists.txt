@@ -34,6 +34,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_EXPORT_COMPILE_COMMANDS on)
 set(USE_QT "AUTO" CACHE STRING "Qt major version: AUTO, 5, or 6")
 set_property(CACHE USE_QT PROPERTY STRINGS AUTO 5 6)
+option(ENABLE_DONATION_BUTTON "Include the donation button in the About dialog" ON)
 
 if(USE_QT STREQUAL "AUTO")
     find_package(Qt6 6.0 QUIET CONFIG COMPONENTS Core Network Svg Widgets)
@@ -65,6 +66,8 @@ set(CMAKE_AUTOMOC on)
 set(CMAKE_AUTORCC on)
 
 add_executable(${APP_BINARY}
+        src/aboutdialog.cpp
+        src/aboutdialog.h
         src/icontheme.cpp
         src/icontheme.h
         src/interfacehistory.cpp
@@ -80,6 +83,14 @@ add_executable(${APP_BINARY}
         src/statistics.cpp
         app.qrc
 )
+
+if(ENABLE_DONATION_BUTTON)
+    target_sources(${APP_BINARY} PRIVATE
+        src/donatebutton.cpp
+        src/donatebutton.h
+    )
+    target_compile_definitions(${APP_BINARY} PRIVATE QNETSTATS_ENABLE_DONATION_BUTTON)
+endif()
 
 target_include_directories(${APP_BINARY} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/src"
