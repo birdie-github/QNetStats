@@ -43,7 +43,6 @@ jobs:
           host: linux
           target: desktop
           arch: linux_gcc_64
-          modules: qtsvg
           cache: true
 
       - name: Build and stage AppDir
