@@ -143,13 +143,13 @@ Otherwise, building instructions are provided below:
 
 An RPM SPEC file (untested) and an Arch PKGBUILD is provided within `dist/`. You can use those to install QNetStats on the appropriate distros.
 
-QNetStats supports Qt 5.11 or newer and Qt 6 on Linux, Windows 10/11, and macOS, using Qt Widgets and Qt Network. KDE Frameworks are not required.
+QNetStats supports Qt 5.11 or newer and Qt 6 on Linux, Windows 10/11, and macOS, using Qt Widgets, Qt Network, and Qt Svg. KDE Frameworks are not required.
 CMake prefers Qt6 when available and otherwise uses Qt5. The provided packaging definitions select Qt6 explicitly.
 
 Manually building QNetStats requires Git and the following packages to be installed
- - Ubuntu: `cmake g++ qt6-base-dev` (Qt5: `qtbase5-dev`)
- - Fedora: `cmake gcc-c++ qt6-qtbase-devel` (Qt5: `qt5-qtbase-devel`)
- - Arch Linux: `cmake qt6-base` (Qt5: `qt5-base`)
+ - Ubuntu: `cmake g++ qt6-base-dev qt6-svg-dev` (Qt5: `qtbase5-dev libqt5svg5-dev`)
+ - Fedora: `cmake gcc-c++ qt6-qtbase-devel qt6-qtsvg-devel` (Qt5: `qt5-qtbase-devel qt5-qtsvg-devel`)
+ - Arch Linux: `cmake qt6-base qt6-svg` (Qt5: `qt5-base qt5-svg`)
 
 #### Procedure:
 
@@ -226,7 +226,7 @@ and Qt support.
 
 Install CMake, a matching Qt 5.11+ or Qt 6 desktop kit, and its compiler. For example, use
 an MSVC 2022 x64 Qt kit with Visual Studio 2022 Build Tools, the C++ workload,
-and the Windows SDK. Only Qt Core, Gui, Widgets, and Network are needed.
+and the Windows SDK. Only Qt Core, Gui, Widgets, Network, and Svg are needed.
 
 For Qt 6, from an x64 Visual Studio developer command prompt, substituting your
 Qt kit path:

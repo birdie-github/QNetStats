@@ -9,6 +9,7 @@ url="https://github.com/birdie-github/QNetStats"
 license=('GPL-2')
 depends=(
     'qt6-base'
+    'qt6-svg'
 )
 makedepends=(
     'cmake'

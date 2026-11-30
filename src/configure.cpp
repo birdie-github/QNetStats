@@ -23,10 +23,8 @@ Configure::Configure(QWidget *parent)
 		: QDialog(parent), Ui::ConfigureBase(), mInterfaceIcon(":/resources/embedded/icons/interface.png") {
 	setupUi(this);
 	mInterfaces->setViewMode(QListWidget::ListMode);
-	mTheme->addItems(IconTheme::availableThemes());
 	setupTextStatisticsControls();
 
-	refreshInterfaces();
 	connect(this->mRefreshBtn, &QPushButton::clicked, this, &Configure::refreshInterfaces);
 	connect(mInterfaces, &QListWidget::currentItemChanged, this, &Configure::changeInterface);
 	connect(mTheme, qOverload<int>(&QComboBox::activated), this, [this](int index) {
@@ -38,6 +36,11 @@ void Configure::showEvent(QShowEvent *event) {
 	if (event->spontaneous()) {
 		QDialog::showEvent(event);
 		return;
+	}
+	{
+		const QSignalBlocker blocker(mTheme);
+		mTheme->clear();
+		mTheme->addItems(IconTheme::availableThemes());
 	}
 	const QString selected = mCurrentItem;
 	mCurrentItem.clear();
@@ -165,8 +168,13 @@ void Configure::changeInterface(QListWidgetItem *item) {
 	mSelectedTextFont = view.mTextFont;
 	mTextFontButton->setText(mSelectedTextFont.family());
 	mUpdateInterval->setValue(view.mUpdateInterval);
-	const QString resolvedTheme = IconTheme::resolveTheme(view.mTheme);
-	const int themeIndex = mTheme->findText(resolvedTheme);
+	int themeIndex = mTheme->findText(view.mTheme);
+	if (themeIndex < 0)
+		themeIndex = mTheme->findText(QNetStats::defaultThemeForInterface(interface));
+	if (themeIndex < 0)
+		themeIndex = mTheme->findText(QStringLiteral("Classic"));
+	if (themeIndex < 0 && mTheme->count() > 0)
+		themeIndex = 0;
 	if (themeIndex >= 0)
 		mTheme->setCurrentIndex(themeIndex);
 	// Chart Options
@@ -217,18 +225,22 @@ bool Configure::canSaveConfig() {
 }
 
 void Configure::changeTheme(const QString &theme) {
+	const QString fallback = mCurrentItem.isEmpty()
+		? QStringLiteral("Classic")
+		: QNetStats::defaultThemeForInterface(mCurrentItem);
+	const IconThemeSet icons = IconTheme::loadTheme(theme, fallback);
 	const struct {
 		QLabel *label;
-		IconStatus status;
+		const QIcon &icon;
 	} previews[] = {
-		{mIconDisconnected, IconStatus::Disconnected},
-		{mIconIdle, IconStatus::Idle},
-		{mIconUpload, IconStatus::Upload},
-		{mIconDownload, IconStatus::Download},
-		{mIconDuplex, IconStatus::Duplex},
+		{mIconDisconnected, icons.disconnected},
+		{mIconIdle, icons.idle},
+		{mIconUpload, icons.upload},
+		{mIconDownload, icons.download},
+		{mIconDuplex, icons.duplex},
 	};
 	for (const auto &preview : previews)
-		preview.label->setPixmap(QPixmap(IconTheme::iconPath(theme, preview.status)));
+		preview.label->setPixmap(preview.icon.pixmap(22, 22));
 }
 
 void Configure::setupTextStatisticsControls() {

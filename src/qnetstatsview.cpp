@@ -197,10 +197,12 @@ void QNetStatsView::setupView() {
 
 void QNetStatsView::setupTrayIcon() {
 	// Load Icons
-	mIconIdle = QIcon(IconTheme::iconPath(mOptions.mTheme, IconStatus::Idle));
-	mIconUpload = QIcon(IconTheme::iconPath(mOptions.mTheme, IconStatus::Upload));
-	mIconDownload = QIcon(IconTheme::iconPath(mOptions.mTheme, IconStatus::Download));
-	mIconDuplex = QIcon(IconTheme::iconPath(mOptions.mTheme, IconStatus::Duplex));
+	const IconThemeSet icons = IconTheme::loadTheme(
+		mOptions.mTheme, QNetStats::defaultThemeForInterface(mInterface));
+	mIconIdle = icons.idle;
+	mIconUpload = icons.upload;
+	mIconDownload = icons.download;
+	mIconDuplex = icons.duplex;
 	mCurrentIcon = &mIconIdle;
 	mTrayIcon->setContextMenu(mContextMenu);
 	const bool activityWarning = !mDisconnectedAt.isNull() && !warningUsesTextIcon();

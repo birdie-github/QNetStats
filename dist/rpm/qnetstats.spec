@@ -12,6 +12,7 @@ BuildRequires: gcc-c++
 BuildRequires: cmake
 BuildRequires: pkgconfig
 BuildRequires: qt6-qtbase-devel
+BuildRequires: qt6-qtsvg-devel
 
 %description
 QNetStats is a simple Qt network interface and statistics viewer with an associated tray icon to monitor activity.

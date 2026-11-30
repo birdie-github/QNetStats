@@ -1,7 +1,6 @@
 #include "qnetstats.h"
 #include "qnetstatsview.h"
 #include "configure.h"
-#include "icontheme.h"
 
 #include <QApplication>
 #include <QMenu>
@@ -35,12 +34,6 @@ extern const char *programName;
 
 namespace {
 ViewOptions defaultInterfaceOptions(const QString &name) {
-	QString theme = name.startsWith("wlan") ? QStringLiteral("Wireless") : QStringLiteral("Classic");
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
-	if (QNetworkInterface::interfaceFromName(name).type() == QNetworkInterface::Wifi)
-		theme = QStringLiteral("Wireless");
-#endif
-	theme = IconTheme::resolveTheme(theme);
 	QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
 	font.setBold(true);
 	ViewOptions defaults;
@@ -61,7 +54,7 @@ ViewOptions defaultInterfaceOptions(const QString &name) {
 	defaults.mTextBackgroundColor = "#202020";
 	defaults.mTextTransparentBackground = false;
 	defaults.mTextFont = font;
-	defaults.mTheme = theme;
+	defaults.mTheme = QNetStats::defaultThemeForInterface(name);
 	defaults.mChartUplColor = "#FF0000";
 	defaults.mChartDldColor = "#00FF00";
 	defaults.mChartBgColor = "#000000";
@@ -300,6 +293,16 @@ void QNetStats::showConfigure() {
 	mConfigure->activateWindow();
 }
 
+QString QNetStats::defaultThemeForInterface(const QString &name) {
+	if (name.startsWith("wlan"))
+		return QStringLiteral("Wireless");
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+	if (QNetworkInterface::interfaceFromName(name).type() == QNetworkInterface::Wifi)
+		return QStringLiteral("Wireless");
+#endif
+	return QStringLiteral("Classic");
+}
+
 QString QNetStats::interfaceDisplayName(const QString &name) {
 #ifdef Q_OS_WIN
 	const auto interface = QNetworkInterface::interfaceFromName(name);
@@ -363,7 +366,9 @@ void QNetStats::readInterfaceConfig(const QString &ifName, ViewOptions *opts) {
 	opts->mTextBackgroundColor = settings.value("TextStatisticsBackgroundColor", defaults.mTextBackgroundColor).toString();
 	opts->mTextTransparentBackground = settings.value("TextStatisticsTransparentBackground", defaults.mTextTransparentBackground).toBool();
 	opts->mTextFont = settings.value("TextStatisticsFont", QVariant::fromValue(defaults.mTextFont)).value<QFont>();
-	opts->mTheme = IconTheme::resolveTheme(settings.value("Theme", defaults.mTheme).toString(), defaults.mTheme);
+	opts->mTheme = settings.value("Theme", defaults.mTheme).toString();
+	if (opts->mTheme.isEmpty())
+		opts->mTheme = defaults.mTheme;
 	opts->mChartUplColor = settings.value("ChartUplColor", defaults.mChartUplColor).toString();
 	opts->mChartDldColor = settings.value("ChartDldColor", defaults.mChartDldColor).toString();
 	opts->mChartBgColor = settings.value("ChartBgColor", defaults.mChartBgColor).toString();

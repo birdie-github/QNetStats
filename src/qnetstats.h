@@ -17,6 +17,7 @@ public:
 
 	static QString interfaceDisplayName(const QString &name);
 	static bool interfaceIsIgnored(const QString &name);
+	static QString defaultThemeForInterface(const QString &name);
 
 	static void readInterfaceConfig(const QString &ifName, ViewOptions *opts);
 

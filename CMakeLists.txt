@@ -11,18 +11,18 @@ set(USE_QT "AUTO" CACHE STRING "Qt major version: AUTO, 5, or 6")
 set_property(CACHE USE_QT PROPERTY STRINGS AUTO 5 6)
 
 if(USE_QT STREQUAL "AUTO")
-    find_package(Qt6 6.0 QUIET CONFIG COMPONENTS Core Network Widgets)
+    find_package(Qt6 6.0 QUIET CONFIG COMPONENTS Core Network Svg Widgets)
     if(Qt6_FOUND)
         set(QT_VERSION_MAJOR 6)
     else()
-        find_package(Qt5 5.11 REQUIRED CONFIG COMPONENTS Core Network Widgets)
+        find_package(Qt5 5.11 REQUIRED CONFIG COMPONENTS Core Network Svg Widgets)
         set(QT_VERSION_MAJOR 5)
     endif()
 elseif(USE_QT STREQUAL "5")
-    find_package(Qt5 5.11 REQUIRED CONFIG COMPONENTS Core Network Widgets)
+    find_package(Qt5 5.11 REQUIRED CONFIG COMPONENTS Core Network Svg Widgets)
     set(QT_VERSION_MAJOR 5)
 elseif(USE_QT STREQUAL "6")
-    find_package(Qt6 6.0 REQUIRED CONFIG COMPONENTS Core Network Widgets)
+    find_package(Qt6 6.0 REQUIRED CONFIG COMPONENTS Core Network Svg Widgets)
     set(QT_VERSION_MAJOR 6)
 else()
     message(FATAL_ERROR "USE_QT must be AUTO, 5, or 6")
@@ -58,6 +58,7 @@ target_include_directories(qnetstats PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(qnetstats PRIVATE
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Network
+        Qt${QT_VERSION_MAJOR}::Svg
         Qt${QT_VERSION_MAJOR}::Widgets
 )
 
