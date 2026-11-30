@@ -195,6 +195,13 @@ void QNetStatsView::setupView() {
 	mCarrier = sample.identity != 0 && sample.carrier;
 	if (!sample.exists || sample.identity != 0)
 		mHistory->observe(mCarrier);
+	if (sample.exists && sample.identity != 0 && sample.carrier && sample.countersAvailable) {
+		mInterfaceIdentity = sample.identity;
+		mBRx = sample.bytesRx;
+		mBTx = sample.bytesTx;
+		mPRx = sample.packetsRx;
+		mPTx = sample.packetsTx;
+	}
 	if (!sample.exists) {
 		connect(mTimer, &QTimer::timeout, this, &QNetStatsView::checkMissingInterface);
 		return;
@@ -339,6 +346,7 @@ void QNetStatsView::interfaceMissing() {
 	mInterfaceExists = false;
 	mCarrier = false;
 	mInterfaceIdentity = 0;
+	mBRx = mBTx = mPRx = mPTx = 0;
 	resetSampling();
 	if (mOptions.mNotifications)
 		mParent->showInterfaceNotification(QString("Interface %1 disappeared!").arg(displayName()),
@@ -462,11 +470,13 @@ void QNetStatsView::updateStats() {
 			mTrayIcon->setIcon(*mCurrentIcon);
 	}
 
-	// Include the first counters of each interface lifetime, then safe deltas.
-	mTotalBytesRx += newInterface || brx < mBRx ? brx : brx - mBRx;
-	mTotalBytesTx += newInterface || btx < mBTx ? btx : btx - mBTx;
-	mTotalPktRx += newInterface || prx < mPRx ? prx : prx - mPRx;
-	mTotalPktTx += newInterface || ptx < mPTx ? ptx : ptx - mPTx;
+	// Accumulate only traffic observed after the first baseline sample of each interface lifetime.
+	if (!newInterface) {
+		mTotalBytesRx += brx < mBRx ? brx : brx - mBRx;
+		mTotalBytesTx += btx < mBTx ? btx : btx - mBTx;
+		mTotalPktRx += prx < mPRx ? prx : prx - mPRx;
+		mTotalPktTx += ptx < mPTx ? ptx : ptx - mPTx;
+	}
 	mInterfaceIdentity = interfaceIdentity;
 
 	mBRx = brx;

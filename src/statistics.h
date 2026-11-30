@@ -1,9 +1,9 @@
 #ifndef STATISTICS_H
 #define STATISTICS_H
 
-#include "ui_statisticsbase.h"
-#include <QElapsedTimer>
 #include <QByteArray>
+#include <QDialog>
+#include <QElapsedTimer>
 #include <QPoint>
 #include <QSize>
 
@@ -13,10 +13,15 @@ class QShowEvent;
 class QHideEvent;
 class QKeyEvent;
 class Chart;
+class QHBoxLayout;
 class QLabel;
+class QPushButton;
+class QRadioButton;
+class QTabWidget;
+class QTableWidget;
 class QVBoxLayout;
 
-class Statistics : public QDialog, public Ui::StatisticsBase {
+class Statistics : public QDialog {
 Q_OBJECT
 public:
 	explicit Statistics(QNetStatsView *parent);
@@ -35,6 +40,17 @@ private:
 	Chart *mChartWidget;
 	QWidget *mNormalContent;
 	QVBoxLayout *mRootLayout;
+	QHBoxLayout *mChart;
+	QLabel *mMaxSpeed;
+	QTabWidget *tabWidget;
+	QTableWidget *mStatsTable;
+	QRadioButton *mScopeOs;
+	QRadioButton *mScopeSession;
+	QLabel *mIP;
+	QLabel *mNetmask;
+	QLabel *mMAC;
+	QLabel *mMTU;
+	QPushButton *mOk;
 	QLabel *mInterfaceLabel;
 	QLabel *mCompactMaxSpeedLabel;
 	bool mCompact = false;
@@ -51,6 +67,11 @@ private:
 	Qt::WindowStates mHiddenState = Qt::WindowNoState;
 	Qt::WindowFlags mNormalFlags;
 
+	void setupDialogUi();
+	QWidget *createStatisticsTab();
+	QWidget *createDetailsTab();
+	void setupStatsTable();
+	void setTablePair(int row, int numberColumn, const QString &number, const QString &unit);
 	void setCompact(bool compact);
 	void showAtCurrentPosition();
 	void updateCompactLabels();

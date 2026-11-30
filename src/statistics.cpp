@@ -2,19 +2,30 @@
 #include "chart.h"
 #include "projectinfo.h"
 #include "qnetstatsview.h"
-#include <QNetworkInterface>
-#include <QHostAddress>
-#include <QStringList>
-#include <QTimer>
-#include <QShowEvent>
-#include <QHideEvent>
+#include <QAbstractItemView>
 #include <QApplication>
+#include <QFontMetrics>
+#include <QGridLayout>
 #include <QGuiApplication>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QHideEvent>
+#include <QHostAddress>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QMouseEvent>
+#include <QNetworkInterface>
+#include <QPushButton>
+#include <QRadioButton>
+#include <QShowEvent>
+#include <QStringList>
+#include <QTabWidget>
+#include <QTableWidget>
+#include <QTableWidgetItem>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <QWindow>
-#include <QFontMetrics>
+#include <utility>
 
 namespace {
 bool isWayland() {
@@ -36,12 +47,19 @@ QPoint mouseLocalPosition(const QMouseEvent *event) {
 	return event->pos();
 #endif
 }
+
+std::pair<QString, QString> splitFormattedSize(const QString &formatted, const QString &unitSuffix = QString()) {
+	const int sep = formatted.lastIndexOf(QLatin1Char(' '));
+	if (sep < 0)
+		return {formatted, unitSuffix};
+	return {formatted.left(sep), formatted.mid(sep + 1) + unitSuffix};
+}
 }
 
 Statistics::Statistics(QNetStatsView *parent)
-		: QDialog(nullptr), Ui::StatisticsBase(), mParent(parent) {
+		: QDialog(nullptr), mParent(parent) {
 
-	setupUi(this);
+	setupDialogUi();
 	this->setWindowTitle(tr("Monitoring Interface %1 - %2").arg(parent->displayName(), QString::fromUtf8(ProjectInfo::Name)));
 
 	auto *chart = new Chart(parent->getViewOptions(), parent->mSpeedHistoryTx, parent->mSpeedHistoryRx,
@@ -51,15 +69,6 @@ Statistics::Statistics(QNetStatsView *parent)
 	mChartWidget = chart;
 	chart->installEventFilter(this);
 	chart->setToolTip(tr("Double-click for compact chart mode"));
-
-	// Keep the existing UI and its margins together. A hidden container also
-	// removes all of its spacers and minimum-size requirements from the dialog.
-	mNormalContent = new QWidget(this);
-	mNormalContent->setLayout(gridLayout_3);
-	mRootLayout = new QVBoxLayout(this);
-	mRootLayout->setContentsMargins(0, 0, 0, 0);
-	mRootLayout->setSpacing(0);
-	mRootLayout->addWidget(mNormalContent);
 
 	mInterfaceLabel = new QLabel(parent->displayName(), chart);
 	mInterfaceLabel->setFont(font());
@@ -89,22 +98,182 @@ Statistics::Statistics(QNetStatsView *parent)
 		mMaxSpeed->setText(locale().formattedDataSize(speed) + "/s");
 		updateCompactLabels();
 	});
+	connect(mScopeOs, &QRadioButton::toggled, this, &Statistics::updateStatistics);
 	connect(mOk, &QPushButton::clicked, this, &Statistics::hideWindow);
+}
+
+void Statistics::setupDialogUi() {
+	resize(459, 462);
+
+	mNormalContent = new QWidget(this);
+	auto *normalLayout = new QVBoxLayout(mNormalContent);
+
+	auto *chartGrid = new QGridLayout;
+	chartGrid->setSpacing(6);
+	QFont scaleFont = font();
+	scaleFont.setPointSize(7);
+
+	mMaxSpeed = new QLabel(tr("? KB/s"), mNormalContent);
+	mMaxSpeed->setFont(scaleFont);
+	mMaxSpeed->setAlignment(Qt::AlignRight | Qt::AlignTrailing | Qt::AlignVCenter);
+	chartGrid->addWidget(mMaxSpeed, 0, 0);
+	chartGrid->setRowStretch(1, 1);
+
+	auto *minSpeed = new QLabel(tr("0 KB/s"), mNormalContent);
+	minSpeed->setFont(scaleFont);
+	minSpeed->setAlignment(Qt::AlignRight | Qt::AlignTrailing | Qt::AlignVCenter);
+	chartGrid->addWidget(minSpeed, 2, 0);
+
+	auto *chartHolder = new QWidget(mNormalContent);
+	chartHolder->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	mChart = new QHBoxLayout(chartHolder);
+	mChart->setContentsMargins(0, 0, 0, 0);
+	mChart->setSpacing(0);
+	chartGrid->addWidget(chartHolder, 0, 1, 3, 1);
+	chartGrid->setColumnStretch(1, 1);
+	normalLayout->addLayout(chartGrid, 1);
+
+	tabWidget = new QTabWidget(mNormalContent);
+	tabWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
+	tabWidget->addTab(createStatisticsTab(), tr("&Statistics"));
+	tabWidget->addTab(createDetailsTab(), tr("Deta&ils"));
+	normalLayout->addWidget(tabWidget);
+
+	mOk = new QPushButton(tr("O&k"), mNormalContent);
+	mOk->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Maximum);
+	mOk->setAutoDefault(false);
+	auto *buttonRow = new QHBoxLayout;
+	buttonRow->addStretch();
+	buttonRow->addWidget(mOk);
+	normalLayout->addLayout(buttonRow);
+
+	setTabOrder(tabWidget, mOk);
+
+	mRootLayout = new QVBoxLayout(this);
+	mRootLayout->setContentsMargins(0, 0, 0, 0);
+	mRootLayout->setSpacing(0);
+	mRootLayout->addWidget(mNormalContent);
+}
+
+QWidget *Statistics::createStatisticsTab() {
+	auto *tab = new QWidget(tabWidget);
+	auto *layout = new QVBoxLayout(tab);
+
+	mStatsTable = new QTableWidget(tab);
+	setupStatsTable();
+	layout->addWidget(mStatsTable);
+
+	auto *scopeRow = new QHBoxLayout;
+	mScopeOs = new QRadioButton(tr("Entire interface lifetime (OS)"), tab);
+	mScopeOs->setChecked(true);
+	mScopeSession = new QRadioButton(tr("Since application started"), tab);
+	scopeRow->addWidget(mScopeOs);
+	scopeRow->addWidget(mScopeSession);
+	scopeRow->addStretch();
+	layout->addLayout(scopeRow);
+	return tab;
+}
+
+QWidget *Statistics::createDetailsTab() {
+	auto *tab = new QWidget(tabWidget);
+	auto *layout = new QGridLayout(tab);
+	const QString labels[] = {tr("IP:"), tr("Netmask:"), tr("MAC:"), tr("MTU:")};
+	QLabel **targets[] = {&mIP, &mNetmask, &mMAC, &mMTU};
+
+	for (int row = 0; row < 4; ++row) {
+		layout->addWidget(new QLabel(labels[row], tab), row, 0);
+		auto *value = new QLabel(tab);
+		value->setAlignment(Qt::AlignRight | Qt::AlignTrailing | Qt::AlignVCenter);
+		value->setMargin(1);
+		*targets[row] = value;
+		layout->addWidget(value, row, 2);
+	}
+	layout->setColumnStretch(1, 1);
+	layout->setRowStretch(4, 1);
+	return tab;
+}
+
+void Statistics::setupStatsTable() {
+	mStatsTable->setRowCount(4);
+	mStatsTable->setColumnCount(6);
+	mStatsTable->setAlternatingRowColors(true);
+	mStatsTable->setShowGrid(false);
+	mStatsTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+	mStatsTable->setSelectionMode(QAbstractItemView::NoSelection);
+	mStatsTable->setFocusPolicy(Qt::NoFocus);
+	mStatsTable->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	mStatsTable->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	mStatsTable->horizontalHeader()->hide();
+	mStatsTable->verticalHeader()->hide();
+	mStatsTable->horizontalHeader()->setMinimumSectionSize(0);
+	mStatsTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+	for (int col : {1, 2, 4, 5})
+		mStatsTable->horizontalHeader()->setSectionResizeMode(col, QHeaderView::ResizeToContents);
+	mStatsTable->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Fixed);
+	mStatsTable->setColumnWidth(3, 24);
+
+	const int rowHeight = qMax(mStatsTable->fontMetrics().height() + 8, 22);
+	mStatsTable->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
+	mStatsTable->verticalHeader()->setDefaultSectionSize(rowHeight);
+	mStatsTable->setFixedHeight(4 * rowHeight + 2 * mStatsTable->frameWidth());
+
+	const QString labels[] = {
+		tr("Received:"),
+		tr("Transmitted:"),
+		tr("Upload speed:"),
+		tr("Download speed:")
+	};
+	const Qt::Alignment alignments[] = {
+		Qt::AlignLeft | Qt::AlignVCenter,
+		Qt::AlignRight | Qt::AlignVCenter,
+		Qt::AlignLeft | Qt::AlignVCenter,
+		Qt::AlignLeft | Qt::AlignVCenter,
+		Qt::AlignRight | Qt::AlignVCenter,
+		Qt::AlignLeft | Qt::AlignVCenter
+	};
+	for (int row = 0; row < 4; ++row) {
+		for (int col = 0; col < 6; ++col) {
+			auto *item = new QTableWidgetItem(col == 0 ? labels[row] : QString());
+			item->setTextAlignment(int(alignments[col]));
+			mStatsTable->setItem(row, col, item);
+		}
+	}
+}
+
+void Statistics::setTablePair(int row, int numberColumn, const QString &number, const QString &unit) {
+	mStatsTable->item(row, numberColumn)->setText(number);
+	mStatsTable->item(row, numberColumn + 1)->setText(unit);
 }
 
 void Statistics::updateStatistics() {
 	mMaxSpeed->setText(this->locale().formattedDataSize(mChartWidget->displayedMaximumSpeed()) + "/s");
 	if (mCompact)
 		updateCompactLabels();
-	mBRx->setText(this->locale().formattedDataSize(mParent->mTotalBytesRx));
-	mBTx->setText(this->locale().formattedDataSize(mParent->mTotalBytesTx));
-	mByteSpeedRx->setText(this->locale().formattedDataSize(mParent->mSpeedHistoryRx[mParent->mSpeedHistoryPtr]) + "/s");
-	mByteSpeedTx->setText(this->locale().formattedDataSize(mParent->mSpeedHistoryTx[mParent->mSpeedHistoryPtr]) + "/s");
 
-	mPRx->setText(QString::number(mParent->mTotalPktRx));
-	mPTx->setText(QString::number(mParent->mTotalPktTx));
-	mPktSpeedRx->setText(QString::number(mParent->calcSpeed(mParent->mDeltaBufferPRx), 'f', 1) + " pkts/s");
-	mPktSpeedTx->setText(QString::number(mParent->calcSpeed(mParent->mDeltaBufferPTx), 'f', 1) + " pkts/s");
+	const bool osScope = mScopeOs->isChecked();
+	const auto rxBytes = osScope ? mParent->mBRx : mParent->mTotalBytesRx;
+	const auto txBytes = osScope ? mParent->mBTx : mParent->mTotalBytesTx;
+	const auto rxPkts = osScope ? mParent->mPRx : mParent->mTotalPktRx;
+	const auto txPkts = osScope ? mParent->mPTx : mParent->mTotalPktTx;
+
+	const auto loc = locale();
+	const auto rxData = splitFormattedSize(loc.formattedDataSize(qint64(rxBytes)));
+	const auto txData = splitFormattedSize(loc.formattedDataSize(qint64(txBytes)));
+	const auto upData = splitFormattedSize(
+		loc.formattedDataSize(qint64(mParent->mSpeedHistoryTx[mParent->mSpeedHistoryPtr])),
+		QStringLiteral("/s"));
+	const auto downData = splitFormattedSize(
+		loc.formattedDataSize(qint64(mParent->mSpeedHistoryRx[mParent->mSpeedHistoryPtr])),
+		QStringLiteral("/s"));
+
+	setTablePair(0, 1, rxData.first, rxData.second);
+	setTablePair(0, 4, loc.toString(static_cast<qulonglong>(rxPkts)), tr("pkts"));
+	setTablePair(1, 1, txData.first, txData.second);
+	setTablePair(1, 4, loc.toString(static_cast<qulonglong>(txPkts)), tr("pkts"));
+	setTablePair(2, 1, upData.first, upData.second);
+	setTablePair(2, 4, loc.toString(mParent->calcSpeed(mParent->mDeltaBufferPTx), 'f', 1), tr("pkts/s"));
+	setTablePair(3, 1, downData.first, downData.second);
+	setTablePair(3, 4, loc.toString(mParent->calcSpeed(mParent->mDeltaBufferPRx), 'f', 1), tr("pkts/s"));
 }
 
 void Statistics::updateInterfaceDetails() {

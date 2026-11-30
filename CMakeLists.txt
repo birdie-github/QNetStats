@@ -62,7 +62,6 @@ configure_file(
 )
 
 set(CMAKE_AUTOMOC on)
-set(CMAKE_AUTOUIC on)
 set(CMAKE_AUTORCC on)
 
 add_executable(${APP_BINARY}
@@ -79,7 +78,6 @@ add_executable(${APP_BINARY}
         src/qnetstatsview.cpp
         src/main.cpp
         src/statistics.cpp
-        src/statisticsbase.ui
         app.qrc
 )
 
