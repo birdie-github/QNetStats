@@ -1,0 +1,31 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<qresource>
+    <file>resources/embedded/icons/interface.png</file>
+    <file>resources/embedded/icons/interface_missing.png</file>
+    <file>resources/embedded/themes/Classic/disconnected.png</file>
+    <file>resources/embedded/themes/Classic/download.png</file>
+    <file>resources/embedded/themes/Classic/duplex.png</file>
+    <file>resources/embedded/themes/Classic/idle.png</file>
+    <file>resources/embedded/themes/Classic/upload.png</file>
+    <file>resources/embedded/themes/Kppp/disconnected.png</file>
+    <file>resources/embedded/themes/Kppp/download.png</file>
+    <file>resources/embedded/themes/Kppp/duplex.png</file>
+    <file>resources/embedded/themes/Kppp/idle.png</file>
+    <file>resources/embedded/themes/Kppp/upload.png</file>
+    <file>resources/embedded/themes/Modem/disconnected.png</file>
+    <file>resources/embedded/themes/Modem/download.png</file>
+    <file>resources/embedded/themes/Modem/duplex.png</file>
+    <file>resources/embedded/themes/Modem/idle.png</file>
+    <file>resources/embedded/themes/Modem/upload.png</file>
+    <file>resources/embedded/themes/Network/disconnected.png</file>
+    <file>resources/embedded/themes/Network/download.png</file>
+    <file>resources/embedded/themes/Network/duplex.png</file>
+    <file>resources/embedded/themes/Network/idle.png</file>
+    <file>resources/embedded/themes/Network/upload.png</file>
+    <file>resources/embedded/themes/Wireless/disconnected.png</file>
+    <file>resources/embedded/themes/Wireless/download.png</file>
+    <file>resources/embedded/themes/Wireless/duplex.png</file>
+    <file>resources/embedded/themes/Wireless/idle.png</file>
+    <file>resources/embedded/themes/Wireless/upload.png</file>
+</qresource>
+</RCC>

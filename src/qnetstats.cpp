@@ -1,6 +1,7 @@
 #include "qnetstats.h"
 #include "qnetstatsview.h"
 #include "configure.h"
+#include "icontheme.h"
 
 #include <QApplication>
 #include <QMenu>
@@ -34,11 +35,12 @@ extern const char *programName;
 
 namespace {
 ViewOptions defaultInterfaceOptions(const QString &name) {
-	int theme = name.startsWith("wlan") ? 3 : 0;
+	QString theme = name.startsWith("wlan") ? QStringLiteral("Wireless") : QStringLiteral("Classic");
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
 	if (QNetworkInterface::interfaceFromName(name).type() == QNetworkInterface::Wifi)
-		theme = 3;
+		theme = QStringLiteral("Wireless");
 #endif
+	theme = IconTheme::resolveTheme(theme);
 	QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
 	font.setBold(true);
 	ViewOptions defaults;
@@ -187,7 +189,7 @@ void QNetStats::setup() {
 }
 
 void QNetStats::setupBackupTrayIcon() {
-	mBackupTrayIcon = new QSystemTrayIcon(QIcon(":/img/interfaces_missing.png"), this);
+	mBackupTrayIcon = new QSystemTrayIcon(QIcon(":/resources/embedded/icons/interface_missing.png"), this);
 	mBackupTrayIcon->setToolTip("QNetStats — Configure Interfaces");
 	auto *mContextMenu = new QMenu(this);
 	mBackupStatisticsMenu = mContextMenu->addMenu(tr("Statistics"));
@@ -361,7 +363,7 @@ void QNetStats::readInterfaceConfig(const QString &ifName, ViewOptions *opts) {
 	opts->mTextBackgroundColor = settings.value("TextStatisticsBackgroundColor", defaults.mTextBackgroundColor).toString();
 	opts->mTextTransparentBackground = settings.value("TextStatisticsTransparentBackground", defaults.mTextTransparentBackground).toBool();
 	opts->mTextFont = settings.value("TextStatisticsFont", QVariant::fromValue(defaults.mTextFont)).value<QFont>();
-	opts->mTheme = settings.value("Theme", defaults.mTheme).toInt();
+	opts->mTheme = IconTheme::resolveTheme(settings.value("Theme", defaults.mTheme).toString(), defaults.mTheme);
 	opts->mChartUplColor = settings.value("ChartUplColor", defaults.mChartUplColor).toString();
 	opts->mChartDldColor = settings.value("ChartDldColor", defaults.mChartDldColor).toString();
 	opts->mChartBgColor = settings.value("ChartBgColor", defaults.mChartBgColor).toString();

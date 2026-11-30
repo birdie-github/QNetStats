@@ -28,7 +28,7 @@ struct ViewOptions {
 	bool mTextTransparentBackground;
 	QFont mTextFont;
 	// icon view
-	int mTheme;
+	QString mTheme;
 	// chart view
 	QString mChartUplColor;
 	QString mChartDldColor;
@@ -61,7 +61,7 @@ protected slots:
 
 	void changeInterface(QListWidgetItem *item);
 
-	void changeTheme(int theme);
+	void changeTheme(const QString &theme);
 
 private:
 	void storeCurrentOptions();

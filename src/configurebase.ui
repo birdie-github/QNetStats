@@ -141,33 +141,7 @@
          </widget>
         </item>
         <item>
-         <widget class="QComboBox" name="mTheme">
-          <item>
-           <property name="text">
-            <string>Classic</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Modem</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Network</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Wireless</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Kppp</string>
-           </property>
-          </item>
-         </widget>
+         <widget class="QComboBox" name="mTheme"/>
         </item>
        </layout>
       </item>
@@ -197,7 +171,7 @@
          </widget>
         </item>
         <item>
-         <widget class="QLabel" name="mIconError">
+         <widget class="QLabel" name="mIconDisconnected">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
             <horstretch>0</horstretch>
@@ -235,7 +209,7 @@
          </spacer>
         </item>
         <item>
-         <widget class="QLabel" name="mIconNone">
+         <widget class="QLabel" name="mIconIdle">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
             <horstretch>0</horstretch>
@@ -273,7 +247,7 @@
          </spacer>
         </item>
         <item>
-         <widget class="QLabel" name="mIconTx">
+         <widget class="QLabel" name="mIconUpload">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
             <horstretch>0</horstretch>
@@ -311,7 +285,7 @@
          </spacer>
         </item>
         <item>
-         <widget class="QLabel" name="mIconRx">
+         <widget class="QLabel" name="mIconDownload">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
             <horstretch>0</horstretch>
@@ -349,7 +323,7 @@
          </spacer>
         </item>
         <item>
-         <widget class="QLabel" name="mIconBoth">
+         <widget class="QLabel" name="mIconDuplex">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
             <horstretch>0</horstretch>

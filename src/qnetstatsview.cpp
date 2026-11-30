@@ -38,6 +38,7 @@
 #include <QPolygonF>
 #include "qnetstatsview.h"
 #include "qnetstats.h"
+#include "icontheme.h"
 #include "statistics.h"
 #include "interfacehistory.h"
 #include "textstatistics.h"
@@ -196,11 +197,11 @@ void QNetStatsView::setupView() {
 
 void QNetStatsView::setupTrayIcon() {
 	// Load Icons
-	mIconNone = QIcon(":/img/theme" + QString::number(mOptions.mTheme) + "_none.png");
-	mIconTx = QIcon(":/img/theme" + QString::number(mOptions.mTheme) + "_tx.png");
-	mIconRx = QIcon(":/img/theme" + QString::number(mOptions.mTheme) + "_rx.png");
-	mIconBoth = QIcon(":/img/theme" + QString::number(mOptions.mTheme) + "_both.png");
-	mCurrentIcon = &mIconNone;
+	mIconIdle = QIcon(IconTheme::iconPath(mOptions.mTheme, IconStatus::Idle));
+	mIconUpload = QIcon(IconTheme::iconPath(mOptions.mTheme, IconStatus::Upload));
+	mIconDownload = QIcon(IconTheme::iconPath(mOptions.mTheme, IconStatus::Download));
+	mIconDuplex = QIcon(IconTheme::iconPath(mOptions.mTheme, IconStatus::Duplex));
+	mCurrentIcon = &mIconIdle;
 	mTrayIcon->setContextMenu(mContextMenu);
 	const bool activityWarning = !mDisconnectedAt.isNull() && !warningUsesTextIcon();
 	if (!activityWarning) {
@@ -433,17 +434,17 @@ void QNetStatsView::updateStats() {
 
 	QIcon *newIcon;
 	if (newInterface) {
-		newIcon = &mIconNone;
+		newIcon = &mIconIdle;
 	} else if (brx == mBRx) {
 		if (btx == mBTx)
-			newIcon = &mIconNone;
+			newIcon = &mIconIdle;
 		else
-			newIcon = &mIconTx;
+			newIcon = &mIconUpload;
 	} else {
 		if (btx == mBTx)
-			newIcon = &mIconRx;
+			newIcon = &mIconDownload;
 		else
-			newIcon = &mIconBoth;
+			newIcon = &mIconDuplex;
 	}
 
 	if (newIcon != mCurrentIcon) {

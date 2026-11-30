@@ -11,6 +11,7 @@
 #include <QFontDialog>
 #include <QStandardItemModel>
 #include <QSet>
+#include "icontheme.h"
 #include "textstatistics.h"
 
 #include "configure.h"
@@ -19,15 +20,18 @@
 #include "ui_configurebase.h"
 
 Configure::Configure(QWidget *parent)
-		: QDialog(parent), Ui::ConfigureBase(), mInterfaceIcon(":/img/icon_pci.png") {
+		: QDialog(parent), Ui::ConfigureBase(), mInterfaceIcon(":/resources/embedded/icons/interface.png") {
 	setupUi(this);
 	mInterfaces->setViewMode(QListWidget::ListMode);
+	mTheme->addItems(IconTheme::availableThemes());
 	setupTextStatisticsControls();
 
 	refreshInterfaces();
 	connect(this->mRefreshBtn, &QPushButton::clicked, this, &Configure::refreshInterfaces);
 	connect(mInterfaces, &QListWidget::currentItemChanged, this, &Configure::changeInterface);
-	connect(mTheme, qOverload<int>(&QComboBox::activated), this, &Configure::changeTheme);
+	connect(mTheme, qOverload<int>(&QComboBox::activated), this, [this](int index) {
+		changeTheme(mTheme->itemText(index));
+	});
 }
 
 void Configure::showEvent(QShowEvent *event) {
@@ -84,7 +88,7 @@ void Configure::refreshInterfaces() {
 			item->setData(Qt::UserRole, it.key());
 			item->setToolTip(it.key());
 			if (!available.contains(it.key())) {
-				item->setIcon(QIcon(":/img/interfaces_missing.png"));
+				item->setIcon(QIcon(":/resources/embedded/icons/interface_missing.png"));
 				item->setToolTip(tr("Interface currently unavailable"));
 			}
 			if (it.key() == selected)
@@ -119,7 +123,7 @@ void Configure::storeCurrentOptions() {
 	view.mTextTransparentBackground = mTextTransparentBackground->isChecked();
 	view.mTextFont = mSelectedTextFont;
 	view.mUpdateInterval = mUpdateInterval->value();
-	view.mTheme = mTheme->currentIndex();
+	view.mTheme = mTheme->currentText();
 	view.mChartUplColor = mChartUplColor->color().name();
 	view.mChartDldColor = mChartDldColor->color().name();
 	view.mChartBgColor = mChartBgColor->color().name();
@@ -161,7 +165,10 @@ void Configure::changeInterface(QListWidgetItem *item) {
 	mSelectedTextFont = view.mTextFont;
 	mTextFontButton->setText(mSelectedTextFont.family());
 	mUpdateInterval->setValue(view.mUpdateInterval);
-	mTheme->setCurrentIndex(view.mTheme);
+	const QString resolvedTheme = IconTheme::resolveTheme(view.mTheme);
+	const int themeIndex = mTheme->findText(resolvedTheme);
+	if (themeIndex >= 0)
+		mTheme->setCurrentIndex(themeIndex);
 	// Chart Options
 	mChartUplColor->setColor(QColor(view.mChartUplColor));
 	mChartDldColor->setColor(QColor(view.mChartDldColor));
@@ -169,7 +176,7 @@ void Configure::changeInterface(QListWidgetItem *item) {
 	mChartTransparentBackground->setChecked(view.mChartTransparentBackground);
 	mCurrentItem = interface;
 
-	changeTheme(view.mTheme);
+	changeTheme(mTheme->currentText());
 	mLoadingOptions = false;
 	updateTextStatisticsControls();
 }
@@ -209,12 +216,19 @@ bool Configure::canSaveConfig() {
 	return ok;
 }
 
-void Configure::changeTheme(int theme) {
-	mIconError->setPixmap(QPixmap(":/img/theme" + QString::number(theme) + "_error.png"));
-	mIconNone->setPixmap(QPixmap(":/img/theme" + QString::number(theme) + "_none.png"));
-	mIconTx->setPixmap(QPixmap(":/img/theme" + QString::number(theme) + "_tx.png"));
-	mIconRx->setPixmap(QPixmap(":/img/theme" + QString::number(theme) + "_rx.png"));
-	mIconBoth->setPixmap(QPixmap(":/img/theme" + QString::number(theme) + "_both.png"));
+void Configure::changeTheme(const QString &theme) {
+	const struct {
+		QLabel *label;
+		IconStatus status;
+	} previews[] = {
+		{mIconDisconnected, IconStatus::Disconnected},
+		{mIconIdle, IconStatus::Idle},
+		{mIconUpload, IconStatus::Upload},
+		{mIconDownload, IconStatus::Download},
+		{mIconDuplex, IconStatus::Duplex},
+	};
+	for (const auto &preview : previews)
+		preview.label->setPixmap(QPixmap(IconTheme::iconPath(theme, preview.status)));
 }
 
 void Configure::setupTextStatisticsControls() {

@@ -35,6 +35,8 @@ set(CMAKE_AUTOUIC on)
 set(CMAKE_AUTORCC on)
 
 add_executable(qnetstats
+        src/icontheme.cpp
+        src/icontheme.h
         src/interfacehistory.cpp
         src/interfacehistory.h
         src/textstatistics.cpp
@@ -48,7 +50,7 @@ add_executable(qnetstats
         src/statistics.cpp
         src/configurebase.ui
         src/statisticsbase.ui
-        res/qnetstats.qrc
+        qnetstats.qrc
 )
 
 target_include_directories(qnetstats PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")

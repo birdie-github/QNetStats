@@ -81,7 +81,7 @@ private:
 	Statistics *mStatistics;        // Statistics window
 	ViewOptions mOptions;            // View options
 	// Icons
-	QIcon mIconNone, mIconTx, mIconRx, mIconBoth;
+	QIcon mIconIdle, mIconUpload, mIconDownload, mIconDuplex;
 	QIcon *mCurrentIcon{};            // Current state
 	QTimer *mWarningTimer;
 	QAction *mWarningAction;
