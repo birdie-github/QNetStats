@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="shackle" x1="28" y1="8" x2="99" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F2F4F7"/>
+      <stop offset=".45" stop-color="#D7DCE2"/>
+      <stop offset="1" stop-color="#B8BEC6"/>
+    </linearGradient>
+    <linearGradient id="front" x1="64" y1="45" x2="64" y2="116" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F4F6F8"/>
+      <stop offset=".56" stop-color="#D8DDE3"/>
+      <stop offset="1" stop-color="#BEC4CC"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(72 0 0 29 63 47)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#FFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shadowTint" cx="0" cy="0" r="1" gradientTransform="matrix(70 0 0 30 75 119)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#AEB4BC" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#AEB4BC" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M34 54V18a12 12 0 0 1 12-12h36a12 12 0 0 1 12 12V54" stroke="url(#shackle)" stroke-width="10" stroke-linecap="round"/>
+  <rect x="9" y="45" width="110" height="72" rx="10" fill="url(#front)"/>
+  <rect x="9" y="45" width="110" height="72" rx="10" fill="url(#glow)"/>
+  <rect x="9" y="45" width="110" height="72" rx="10" fill="url(#shadowTint)"/>
+  <g transform="translate(64 82) scale(1.18) translate(-64 -82)" stroke="#000" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25 68l10 28 10-28"/>
+    <path d="M55 96V68h11a8 8 0 0 1 0 16H55"/>
+    <path d="M84 96V68l19 28V68"/>
+  </g>
+</svg>

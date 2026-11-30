@@ -22,6 +22,11 @@
     <file>resources/embedded/themes/Network/duplex.png</file>
     <file>resources/embedded/themes/Network/idle.png</file>
     <file>resources/embedded/themes/Network/upload.png</file>
+    <file>resources/embedded/themes/VPN/disconnected.svg</file>
+    <file>resources/embedded/themes/VPN/download.svg</file>
+    <file>resources/embedded/themes/VPN/duplex.svg</file>
+    <file>resources/embedded/themes/VPN/idle.svg</file>
+    <file>resources/embedded/themes/VPN/upload.svg</file>
     <file>resources/embedded/themes/Wireless/disconnected.png</file>
     <file>resources/embedded/themes/Wireless/download.png</file>
     <file>resources/embedded/themes/Wireless/duplex.png</file>
