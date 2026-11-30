@@ -44,6 +44,7 @@ public:
 	QString mInterface;                // Current interface
 
 	QNetStatsView(QNetStats *parent, const QString &interface);
+	~QNetStatsView() override;
 
 	void updateViewOptions();
 	void showStatistics();

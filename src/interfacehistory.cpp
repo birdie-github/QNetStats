@@ -11,6 +11,10 @@
 
 InterfaceHistory::InterfaceHistory(QWidget *parent) : QAbstractListModel(parent) {}
 
+InterfaceHistory::~InterfaceHistory() {
+    delete mDialog;
+}
+
 int InterfaceHistory::rowCount(const QModelIndex &parent) const {
     return parent.isValid() ? 0 : int(mEvents.size());
 }
@@ -58,7 +62,7 @@ void InterfaceHistory::observe(bool up) {
 
 void InterfaceHistory::showWindow(const QString &name) {
     if (!mDialog) {
-        mDialog = new QDialog(qobject_cast<QWidget *>(parent()));
+        mDialog = new QDialog;
         mDialog->setWindowTitle(tr("Interface History"));
         mDialog->resize(600, 360);
         auto *layout = new QVBoxLayout(mDialog);

@@ -181,6 +181,14 @@ QNetStatsView::QNetStatsView(QNetStats *parent, const QString &interface)
 	connect(mTextTrayIcon, &QSystemTrayIcon::activated, this, &QNetStatsView::iconActivated);
 }
 
+QNetStatsView::~QNetStatsView() {
+	delete mStatistics;
+	if (mWarningDialog) {
+		mWarningDialog->disconnect(this);
+		delete mWarningDialog;
+	}
+}
+
 void QNetStatsView::setupView() {
 	const InterfaceSample sample = readInterfaceSample();
 	mInterfaceExists = sample.exists;
@@ -271,7 +279,7 @@ void QNetStatsView::showDisconnectWarning() {
 		return;
 	}
 	auto *dialog = new QMessageBox(QMessageBox::Warning, tr("Interface disconnected"),
-		tr("A disconnect was detected."), QMessageBox::NoButton, this);
+		tr("A disconnect was detected."), QMessageBox::NoButton, nullptr);
 	mWarningDialog = dialog;
 	dialog->setAttribute(Qt::WA_DeleteOnClose);
 	dialog->setWindowModality(Qt::NonModal);

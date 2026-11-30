@@ -14,6 +14,7 @@ class QNetStats : public QDialog {
 Q_OBJECT
 public:
 	QNetStats();
+	~QNetStats() override;
 
 	static QString interfaceDisplayName(const QString &name);
 	static bool interfaceIsIgnored(const QString &name);

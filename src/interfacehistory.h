@@ -12,6 +12,7 @@ class QWidget;
 class InterfaceHistory final : public QAbstractListModel {
 public:
     explicit InterfaceHistory(QWidget *parent);
+    ~InterfaceHistory() override;
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
     void observe(bool up);

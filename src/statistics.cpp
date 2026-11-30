@@ -39,7 +39,7 @@ QPoint mouseLocalPosition(const QMouseEvent *event) {
 }
 
 Statistics::Statistics(QNetStatsView *parent)
-		: QDialog(parent), Ui::StatisticsBase(), mParent(parent) {
+		: QDialog(nullptr), Ui::StatisticsBase(), mParent(parent) {
 
 	setupUi(this);
 	this->setWindowTitle(tr("Monitoring Interface %1 - %2").arg(parent->displayName(), QString::fromUtf8(ProjectInfo::Name)));

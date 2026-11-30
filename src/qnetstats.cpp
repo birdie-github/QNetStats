@@ -122,6 +122,11 @@ QNetStats::QNetStats() : QDialog(nullptr, Qt::Window), mConfigure(nullptr) {
 	checkTrayIconsAvailable();
 }
 
+QNetStats::~QNetStats() {
+	delete mConfigure;
+	delete mFallbackWindow;
+}
+
 void QNetStats::addInterfaceHistoryMenu(QMenu *menu) {
 	auto *history = menu->addMenu(tr("Interface History"));
 	connect(history, &QMenu::aboutToShow, this, [this, history]() {
@@ -157,12 +162,12 @@ void QNetStats::checkTrayIconsAvailable() {
 }
 
 void QNetStats::setup() {
-	mConfigure = new Configure(this);
+	mConfigure = new Configure(nullptr);
 	setupBackupTrayIcon();
 	setupFallbackWindow();
 
 	if (QNetworkInterface::allInterfaces().empty()) {
-		QMessageBox msg(this);
+		QMessageBox msg;
 		msg.setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 		msg.setIcon(QMessageBox::Icon::Warning);
 		msg.setText("Warning:");
@@ -205,7 +210,7 @@ void QNetStats::setupBackupTrayIcon() {
 }
 
 void QNetStats::setupFallbackWindow() {
-	mFallbackWindow = new QDialog(this);
+	mFallbackWindow = new QDialog;
 	mFallbackWindow->setWindowTitle(QString::fromUtf8(ProjectInfo::Name));
 	auto *layout = new QVBoxLayout(mFallbackWindow);
 	auto *notice = new QLabel(tr("No system tray is available. Select an interface to view its statistics."), mFallbackWindow);
