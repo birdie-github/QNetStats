@@ -1,12 +1,11 @@
 #ifndef CONFIGURE_H
 #define CONFIGURE_H
 
-#include <QString>
-#include <QMap>
-#include <QIcon>
+#include <QDialog>
 #include <QFont>
-
-#include "ui_configurebase.h"
+#include <QIcon>
+#include <QMap>
+#include <QString>
 
 struct ViewOptions {
 	// general
@@ -39,13 +38,17 @@ struct ViewOptions {
 typedef QMap<QString, ViewOptions> OptionsMap;
 
 class QShowEvent;
+class QListWidget;
+class QListWidgetItem;
 class QGroupBox;
+class QCheckBox;
+class QSpinBox;
 class QComboBox;
 class ColorButton;
 class QPushButton;
 class QLabel;
 
-class Configure : public QDialog, public Ui::ConfigureBase {
+class Configure : public QDialog {
 Q_OBJECT
 public:
 	explicit Configure(QWidget *parent);
@@ -53,6 +56,10 @@ public:
 	bool canSaveConfig();
 
 	const OptionsMap &options() const { return mConfig; }
+
+	QPushButton *mOk;
+	QPushButton *mApply;
+	QPushButton *mCancel;
 
 protected:
 	void showEvent(QShowEvent *event) override;
@@ -64,10 +71,33 @@ protected slots:
 	void changeTheme(const QString &theme);
 
 private:
+	void setupDialogUi();
+	void setupInterfaceControls();
+	void setupAppearanceControls();
 	void storeCurrentOptions();
 	void setupTextStatisticsControls();
 	void updateTextStatisticsControls();
 	void updateTextStatisticsPreview();
+
+	QListWidget *mInterfaces;
+	QPushButton *mRefreshBtn;
+	QGroupBox *mConfigurationGroup;
+	QCheckBox *mMonitoringInterface;
+	QCheckBox *mDisplayTrayIcon;
+	QCheckBox *mDisplayNotifications;
+	QCheckBox *mFlashOnDisconnect;
+	QSpinBox *mUpdateInterval;
+	QComboBox *mTheme;
+	QLabel *mIconDisconnected;
+	QLabel *mIconIdle;
+	QLabel *mIconUpload;
+	QLabel *mIconDownload;
+	QLabel *mIconDuplex;
+	QGroupBox *mAppearanceGroup;
+	ColorButton *mChartUplColor;
+	ColorButton *mChartDldColor;
+	ColorButton *mChartBgColor;
+	QCheckBox *mChartTransparentBackground;
 	QGroupBox *mTextStatisticsGroup;
 	QComboBox *mTextDigit;
 	QComboBox *mTextDigitPosition;

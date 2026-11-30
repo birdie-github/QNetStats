@@ -1,38 +1,129 @@
-#include <QListWidget>
-#include <QNetworkInterface>
-#include <QMessageBox>
-#include <QSettings>
-#include <QSignalBlocker>
-#include <QShowEvent>
-#include <QStringList>
-#include <QGroupBox>
-#include <QFormLayout>
-#include <QHBoxLayout>
-#include <QFontDialog>
-#include <QStandardItemModel>
-#include <QSet>
+#include "configure.h"
+#include "colorbutton.h"
 #include "icontheme.h"
 #include "projectinfo.h"
+#include "qnetstats.h"
 #include "textstatistics.h"
 
-#include "configure.h"
-#include "qnetstats.h"
-
-#include "ui_configurebase.h"
+#include <QCheckBox>
+#include <QComboBox>
+#include <QFontDialog>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QListWidget>
+#include <QMessageBox>
+#include <QNetworkInterface>
+#include <QPushButton>
+#include <QSet>
+#include <QSettings>
+#include <QShowEvent>
+#include <QSignalBlocker>
+#include <QSpinBox>
+#include <QStandardItemModel>
+#include <QStringList>
+#include <QVBoxLayout>
 
 Configure::Configure(QWidget *parent)
-		: QDialog(parent), Ui::ConfigureBase(),
+		: QDialog(parent),
 		  mInterfaceIcon(QString::fromUtf8(ProjectInfo::EmbeddedIconsPath) + QStringLiteral("/interface.png")) {
-	setupUi(this);
+	setupDialogUi();
 	setWindowTitle(tr("Configure Interfaces - %1").arg(QString::fromUtf8(ProjectInfo::Name)));
-	mInterfaces->setViewMode(QListWidget::ListMode);
-	setupTextStatisticsControls();
 
-	connect(this->mRefreshBtn, &QPushButton::clicked, this, &Configure::refreshInterfaces);
+	connect(mRefreshBtn, &QPushButton::clicked, this, &Configure::refreshInterfaces);
 	connect(mInterfaces, &QListWidget::currentItemChanged, this, &Configure::changeInterface);
 	connect(mTheme, qOverload<int>(&QComboBox::activated), this, [this](int index) {
 		changeTheme(mTheme->itemText(index));
 	});
+}
+
+void Configure::setupDialogUi() {
+	auto *root = new QGridLayout(this);
+
+	mInterfaces = new QListWidget(this);
+	mInterfaces->setViewMode(QListWidget::ListMode);
+	mInterfaces->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
+	mRefreshBtn = new QPushButton(tr("Refresh"), this);
+
+	auto *leftColumn = new QVBoxLayout;
+	leftColumn->addWidget(mInterfaces);
+	leftColumn->addWidget(mRefreshBtn);
+	root->addLayout(leftColumn, 0, 0, 2, 1);
+
+	setupInterfaceControls();
+	root->addWidget(mConfigurationGroup, 0, 1);
+
+	setupAppearanceControls();
+	root->addWidget(mAppearanceGroup, 1, 1);
+
+	setupTextStatisticsControls();
+	root->addWidget(mTextStatisticsGroup, 0, 2, 2, 1);
+
+	mOk = new QPushButton(tr("Ok"), this);
+	mApply = new QPushButton(tr("Apply"), this);
+	mCancel = new QPushButton(tr("Cancel"), this);
+
+	auto *buttons = new QHBoxLayout;
+	buttons->addStretch();
+	buttons->addWidget(mOk);
+	buttons->addWidget(mApply);
+	buttons->addWidget(mCancel);
+	root->addLayout(buttons, 2, 0, 1, 3);
+}
+
+void Configure::setupInterfaceControls() {
+	mConfigurationGroup = new QGroupBox(tr("Interface Configuration"), this);
+	auto *form = new QFormLayout(mConfigurationGroup);
+
+	mMonitoringInterface = new QCheckBox(tr("Monitor This Interface"), mConfigurationGroup);
+	form->addRow(mMonitoringInterface);
+	mDisplayTrayIcon = new QCheckBox(tr("Display Tray Icon"), mConfigurationGroup);
+	form->addRow(mDisplayTrayIcon);
+	mDisplayNotifications = new QCheckBox(tr("Notify Interface Changes"), mConfigurationGroup);
+	form->addRow(mDisplayNotifications);
+	mFlashOnDisconnect = new QCheckBox(tr("Flash icon on disconnect"), mConfigurationGroup);
+	mFlashOnDisconnect->setToolTip(tr("Flash a warning until acknowledged or the interface reconnects."));
+	form->addRow(mFlashOnDisconnect);
+
+	mUpdateInterval = new QSpinBox(mConfigurationGroup);
+	mUpdateInterval->setSuffix(tr("ms"));
+	mUpdateInterval->setRange(100, 60000);
+	mUpdateInterval->setValue(300);
+	form->addRow(tr("Update interval:"), mUpdateInterval);
+
+	mTheme = new QComboBox(mConfigurationGroup);
+	form->addRow(tr("Icon Theme:"), mTheme);
+
+	auto *previews = new QHBoxLayout;
+	QLabel **previewTargets[] = {
+		&mIconDisconnected, &mIconIdle, &mIconUpload, &mIconDownload, &mIconDuplex
+	};
+	for (int i = 0; i < 5; ++i) {
+		auto *label = new QLabel(mConfigurationGroup);
+		label->setFixedSize(22, 22);
+		label->setScaledContents(true);
+		*previewTargets[i] = label;
+		previews->addWidget(label);
+		if (i < 4)
+			previews->addStretch();
+	}
+	form->addRow(tr("Preview:"), previews);
+}
+
+void Configure::setupAppearanceControls() {
+	mAppearanceGroup = new QGroupBox(tr("Chart Appearance"), this);
+	auto *form = new QFormLayout(mAppearanceGroup);
+
+	mChartUplColor = new ColorButton(mAppearanceGroup);
+	form->addRow(tr("Upload Line Color:"), mChartUplColor);
+	mChartDldColor = new ColorButton(mAppearanceGroup);
+	form->addRow(tr("Download Line Color:"), mChartDldColor);
+	mChartBgColor = new ColorButton(mAppearanceGroup);
+	form->addRow(tr("Background Color:"), mChartBgColor);
+	mChartTransparentBackground = new QCheckBox(tr("Transparent Background"), mAppearanceGroup);
+	form->addRow(mChartTransparentBackground);
 }
 
 void Configure::showEvent(QShowEvent *event) {
@@ -286,7 +377,6 @@ void Configure::setupTextStatisticsControls() {
 	previews->addWidget(mTextPreview22);
 	previews->addStretch();
 	form->addRow(tr("Preview:"), previews);
-	gridLayout_3->addWidget(mTextStatisticsGroup, 0, 2, 2, 1);
 	connect(mTextStatisticsGroup, &QGroupBox::toggled, this, &Configure::updateTextStatisticsControls);
 	connect(mMonitoringInterface, &QCheckBox::toggled, this, &Configure::updateTextStatisticsControls);
 	connect(mTextDigit, qOverload<int>(&QComboBox::activated), this, &Configure::updateTextStatisticsControls);

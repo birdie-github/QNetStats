@@ -79,7 +79,6 @@ add_executable(${APP_BINARY}
         src/qnetstatsview.cpp
         src/main.cpp
         src/statistics.cpp
-        src/configurebase.ui
         src/statisticsbase.ui
         app.qrc
 )
