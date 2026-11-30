@@ -72,9 +72,11 @@ jobs:
           export LD_LIBRARY_PATH="$QT_ROOT_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export EXTRA_PLATFORM_PLUGINS="libqwayland-egl.so;libqwayland-generic.so"
           export EXTRA_QT_MODULES="waylandclient;waylandcompositor"
-          export VERSION="$PROJECT_VERSION"
+          export LINUXDEPLOY_OUTPUT_VERSION="$PROJECT_VERSION"
           export LDAI_OUTPUT="$PWD/_build/artifacts/$PROJECT_NAME-$PROJECT_VERSION-Linux-x86_64.AppImage"
           export MKSQUASHFS_ARGUMENTS="-comp zstd -Xcompression-level 22 -b 1M"
+          # appimagetool fails AppStream validation on hyphens in com.birdie-github.QNetStats.
+          rm -rf _build/AppDir/usr/share/metainfo
           "$tools/linuxdeploy-x86_64.AppImage" \
             --appdir _build/AppDir \
             --desktop-file "_build/AppDir/usr/share/applications/$DESKTOP_ID.desktop" \

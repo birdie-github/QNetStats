@@ -15,17 +15,20 @@
 	<launchable type="desktop-id">@APP_ID@.desktop</launchable>
 	<screenshots>
 		<screenshot type="default">
-			<image>https://raw.githubusercontent.com/@APP_DEVELOPER@/@APP_NAME@/main/.github/screenshots/StatisticsWindow.png</image>
+			<image>https://raw.githubusercontent.com/@APP_DEVELOPER@/@APP_NAME@/main/.github/screenshots/@APP_BINARY@-chart.webp</image>
 		</screenshot>
 		<screenshot>
-			<image>https://raw.githubusercontent.com/@APP_DEVELOPER@/@APP_NAME@/main/.github/screenshots/ConfigureWindow.png</image>
+			<image>https://raw.githubusercontent.com/@APP_DEVELOPER@/@APP_NAME@/main/.github/screenshots/@APP_BINARY@-configuration.webp</image>
 		</screenshot>
 		<screenshot>
 			<image>https://raw.githubusercontent.com/@APP_DEVELOPER@/@APP_NAME@/main/.github/screenshots/TrayIcons.png</image>
 		</screenshot>
 	</screenshots>
 	<url type="homepage">@APP_REPOSITORY@</url>
-	<developer_name>@APP_DEVELOPER@</developer_name>
+	<developer id="@APP_ID@">
+		<name>@APP_DEVELOPER@</name>
+	</developer>
+	<content_rating type="oars-1.1"/>
     <releases>
         <release version="@APP_VERSION@" date="@APP_RELEASE_DATE@"/>
     </releases>
