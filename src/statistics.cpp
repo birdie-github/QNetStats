@@ -19,6 +19,8 @@
 #include <QRadioButton>
 #include <QShowEvent>
 #include <QStringList>
+#include <QStyle>
+#include <QStyleOptionTabWidgetFrame>
 #include <QTabWidget>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -83,6 +85,29 @@ protected:
 
 private:
 	QGridLayout *mGrid = nullptr;
+};
+
+class FitTabWidget final : public QTabWidget {
+public:
+	using QTabWidget::QTabWidget;
+
+	QSize sizeHint() const override {
+		const QWidget *page = currentWidget();
+		if (!page)
+			return QTabWidget::sizeHint();
+		QStyleOptionTabWidgetFrame opt;
+		initStyleOption(&opt);
+		const QRect full(0, 0, qMax(400, width()), 400);
+		opt.rect = full;
+		const QRect contents = style()->subElementRect(QStyle::SE_TabWidgetTabContents, &opt, this);
+		const int chromeHeight = full.height() - contents.height();
+		const QSize base = QTabWidget::sizeHint();
+		return QSize(base.width(), page->sizeHint().height() + chromeHeight);
+	}
+
+	QSize minimumSizeHint() const override {
+		return QSize(QTabWidget::minimumSizeHint().width(), sizeHint().height());
+	}
 };
 }
 
@@ -163,7 +188,7 @@ void Statistics::setupDialogUi() {
 	chartGrid->setColumnStretch(1, 1);
 	normalLayout->addLayout(chartGrid, 1);
 
-	tabWidget = new QTabWidget(mNormalContent);
+	tabWidget = new FitTabWidget(mNormalContent);
 	tabWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
 	tabWidget->addTab(createStatisticsTab(), tr("&Statistics"));
 	tabWidget->addTab(createDetailsTab(), tr("Deta&ils"));
@@ -375,6 +400,7 @@ void Statistics::updateDetailsInterval() {
 void Statistics::showEvent(QShowEvent *event) {
 	updateStatistics();
 	updateInterfaceDetails();
+	updateTabSize(tabWidget->currentIndex());
 	QDialog::showEvent(event);
 }
 
