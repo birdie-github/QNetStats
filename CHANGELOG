@@ -1,14 +1,25 @@
-Version 2.3.0
+Version 2.4.0
+- Added support for custom user and system icon themes in SVG or PNG format (see README for details; new original themes are welcome).
+- Added a built-in VPN SVG icon theme.
 - Added runtime interface history with up to 65,535 events per interface; disconnect warnings now clear on reconnection.
 - Added optional flashing disconnect warnings that remain until acknowledged or reconnected.
-- Improved performance.
+- Added an About dialog with a PayPal Donate button, embedded the application icon, added About to the tray menus, and renamed "Quit QNetStats" to "Quit".
+- Redesigned the Statistics tab as an aligned alternating-row table with a scope switch (entire interface lifetime vs. since application started).
+- Improved Wayland support (size/state preservation, compositor-managed placement, and native dragging in compact mode).
+- Fixed initial dialog placement at (0, 0) on X11 by not parenting top-level dialogs to hidden widgets.
+- Replaced Qt Designer `.ui` files with C++ dialog construction and dropped `AUTOUIC`.
+- Centralized project metadata in `project.json` and templated build/distribution files.
+- Split CI workflows by platform and added Linux AppImage CI builds.
+
+Version 2.3.0
+- Improved performance (on-demand pixel-size tray text rendering, cached font fitting, consolidated sampling, and throttled detail refreshes).
 
 Version 2.2.0
 - Added a macOS build.
 
-Version 2.1.0
-- Implement smooth traffic chart scrolling
-- Make traffic chart lines more rounded
+Version 2.1.1
+- Implement smooth traffic chart scrolling.
+- Fix chart shimmering and make traffic chart lines more rounded.
 
 Version 2.1.0
 

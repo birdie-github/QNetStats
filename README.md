@@ -116,6 +116,55 @@ position are not saved between app sessions. Window positioning and always-on-to
 behavior depend on the window manager. Native dragging uses Qt 5.15 or newer;
 older Qt versions use manual positioning, which may be restricted on Wayland.
 
+## Custom icon themes
+
+QNetStats includes six built-in tray icon themes (`Classic`, `Kppp`, `Modem`,
+`Network`, `VPN`, and `Wireless`) and supports external custom themes loaded from
+user and system data directories.
+
+### Theme locations
+
+External themes are discovered under `QNetStats/themes` inside each directory
+returned by Qt's `QStandardPaths::GenericDataLocation`, in precedence order
+(earlier locations take priority if the same theme name exists in more than one
+place):
+
+- **Linux**:
+  - User: `$XDG_DATA_HOME/QNetStats/themes` (defaults to `~/.local/share/QNetStats/themes`)
+  - System: `<dir>/QNetStats/themes` for each path in `$XDG_DATA_DIRS` (typically `/usr/local/share/QNetStats/themes` and `/usr/share/QNetStats/themes`)
+- **macOS**:
+  - User: `~/Library/Application Support/QNetStats/themes`
+  - System / Bundle: `/Library/Application Support/QNetStats/themes` and `<AppBundle>/Contents/Resources/QNetStats/themes`
+- **Windows 10 and 11**:
+  - User: `%LOCALAPPDATA%\QNetStats\themes` (for example, `C:\Users\<user>\AppData\Local\QNetStats\themes`)
+  - System / Application: `%PROGRAMDATA%\QNetStats\themes`, `<app_dir>\QNetStats\themes`, and `<app_dir>\data\QNetStats\themes`
+
+### Theme structure and validation
+
+Place each custom theme in its own subdirectory (its folder name becomes the
+theme name shown in **Configure Interfaces**), containing all five status icons:
+
+```text
+MyTheme/
+├── disconnected.svg   (or .png)
+├── idle.svg           (or .png)
+├── upload.svg         (or .png)
+├── download.svg       (or .png)
+└── duplex.svg         (or .png)
+```
+
+- **Formats**: Both SVG and PNG are supported. Per state, `.svg` is preferred
+  over `.png` if both are present. SVGs must be valid and define a non-empty
+  default size (such as `width`/`height` or `viewBox`).
+- **Validation**: All five icons are validated when scanning or loading a theme.
+  Themes with missing or unreadable/invalid icons are skipped with a warning.
+- **Built-in name conflicts**: External themes cannot reuse a built-in theme
+  name (matched case-insensitively); conflicting external themes are ignored
+  with a warning.
+- **Discovery & fallback**: Opening **Configure Interfaces** rescans available
+  themes. If a configured theme is later removed or invalid, QNetStats falls
+  back to the interface's default theme (`Wireless` or `Classic`).
+
 ## Settings
 
 Interface settings store only values that differ from their defaults. Apply or OK
@@ -212,8 +261,8 @@ These packages are ad-hoc signed, without Developer ID signing or notarization;
 Gatekeeper may require approval when opening a downloaded app.
 
 QNetStats runs in the menu bar without a Dock icon. Click an interface icon and
-choose **Statistics** to open its window; **Configure Interfaces** and **Quit
-QNetStats** are available from every icon. Traffic counters use the native
+choose **Statistics** to open its window; **Configure Interfaces**, **About**, and
+**Quit** are available from every icon. Traffic counters use the native
 `NET_RT_IFLIST2` sysctl API with 64-bit byte and packet counters, without root
 privileges. Interface availability uses its native index; connection state uses
 Qt's up/running flags and native media status where supported, with a flag-based
