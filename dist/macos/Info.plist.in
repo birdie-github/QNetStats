@@ -5,13 +5,19 @@
     <key>CFBundleExecutable</key>
     <string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
     <key>CFBundleIdentifier</key>
-    <string>com.birdie-github.QNetStats</string>
+    <string>@APP_ID@</string>
     <key>CFBundleName</key>
-    <string>QNetStats</string>
+    <string>@APP_NAME@</string>
     <key>CFBundleDisplayName</key>
-    <string>QNetStats</string>
+    <string>@APP_NAME@</string>
+    <key>CFBundleVersion</key>
+    <string>@APP_VERSION@</string>
+    <key>CFBundleShortVersionString</key>
+    <string>@APP_VERSION@</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>@APP_COPYRIGHT@</string>
     <key>CFBundleIconFile</key>
-    <string>QNetStats.icns</string>
+    <string>@APP_NAME@.icns</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>NSHighResolutionCapable</key>

@@ -1,4 +1,5 @@
 #include "icontheme.h"
+#include "projectinfo.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -9,7 +10,7 @@
 
 namespace {
 QString embeddedThemesRoot() {
-	return QStringLiteral(":/resources/embedded/themes");
+	return QString::fromUtf8(ProjectInfo::EmbeddedThemesPath);
 }
 
 QStringList builtInThemes() {
@@ -19,8 +20,9 @@ QStringList builtInThemes() {
 QStringList externalThemeRoots() {
 	QStringList roots;
 	const QStringList dataLocations = QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation);
+	const QString themesSubdir = QString::fromUtf8(ProjectInfo::ExternalThemesSubdir);
 	for (const QString &location : dataLocations) {
-		const QString candidate = QDir::cleanPath(location + QStringLiteral("/qnetstats/themes"));
+		const QString candidate = QDir::cleanPath(location + themesSubdir);
 		if (!roots.contains(candidate))
 			roots.append(candidate);
 	}
@@ -125,7 +127,7 @@ QStringList availableThemes() {
 		if (loadThemeFromDir(embeddedThemesRoot() + QLatin1Char('/') + name, &set, &error))
 			themes.append(name);
 		else
-			qWarning("QNetStats: built-in theme '%s' is invalid: %s", qPrintable(name), qPrintable(error));
+			qWarning("%s: built-in theme '%s' is invalid: %s", ProjectInfo::Name, qPrintable(name), qPrintable(error));
 	}
 
 	QSet<QString> seenExternal;
@@ -134,16 +136,16 @@ QStringList availableThemes() {
 		for (const QString &entry : entries) {
 			const QString dirPath = root + QLatin1Char('/') + entry;
 			if (builtIns.contains(entry, Qt::CaseInsensitive)) {
-				qWarning("QNetStats: ignoring external theme '%s' at '%s' (conflicts with built-in theme)",
-					qPrintable(entry), qPrintable(dirPath));
+				qWarning("%s: ignoring external theme '%s' at '%s' (conflicts with built-in theme)",
+					ProjectInfo::Name, qPrintable(entry), qPrintable(dirPath));
 				continue;
 			}
 			if (seenExternal.contains(entry))
 				continue;
 			seenExternal.insert(entry);
 			if (!loadThemeFromDir(dirPath, &set, &error)) {
-				qWarning("QNetStats: ignoring invalid theme '%s' at '%s' (%s)",
-					qPrintable(entry), qPrintable(dirPath), qPrintable(error));
+				qWarning("%s: ignoring invalid theme '%s' at '%s' (%s)",
+					ProjectInfo::Name, qPrintable(entry), qPrintable(dirPath), qPrintable(error));
 				continue;
 			}
 			themes.append(entry);
@@ -165,16 +167,16 @@ IconThemeSet loadTheme(const QString &name, const QString &fallback) {
 	const QString defaultName = QStringLiteral("Classic");
 	const QString effectiveFallback = !fallback.isEmpty() && fallback != name ? fallback : defaultName;
 	if (!name.isEmpty()) {
-		qWarning("QNetStats: could not load theme '%s' (%s); falling back to '%s'",
-			qPrintable(name), qPrintable(error), qPrintable(effectiveFallback));
+		qWarning("%s: could not load theme '%s' (%s); falling back to '%s'",
+			ProjectInfo::Name, qPrintable(name), qPrintable(error), qPrintable(effectiveFallback));
 	}
 
 	if (tryLoadNamedTheme(effectiveFallback, builtIns, &set, &error))
 		return set;
 
 	if (effectiveFallback != defaultName) {
-		qWarning("QNetStats: fallback theme '%s' could not be loaded (%s); falling back to '%s'",
-			qPrintable(effectiveFallback), qPrintable(error), qPrintable(defaultName));
+		qWarning("%s: fallback theme '%s' could not be loaded (%s); falling back to '%s'",
+			ProjectInfo::Name, qPrintable(effectiveFallback), qPrintable(error), qPrintable(defaultName));
 		if (tryLoadNamedTheme(defaultName, builtIns, &set, &error))
 			return set;
 	}

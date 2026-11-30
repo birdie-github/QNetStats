@@ -1,13 +1,14 @@
 #include <QApplication>
 
+#include "projectinfo.h"
 #include "qnetstats.h"
 
-const char *programName = "QNetStats";
-
 int main(int argc, char **argv) {
-	QApplication::setOrganizationName("QNetStats");
-	QApplication::setApplicationName("QNetStats");
-	QApplication::setDesktopFileName("com.birdie-github.QNetStats");
+	const QString appName = QString::fromUtf8(ProjectInfo::Name);
+	QApplication::setOrganizationName(appName);
+	QApplication::setApplicationName(appName);
+	QApplication::setApplicationVersion(QString::fromUtf8(ProjectInfo::Version));
+	QApplication::setDesktopFileName(QString::fromUtf8(ProjectInfo::Id));
 	QApplication::setQuitOnLastWindowClosed(false);
 	QApplication app(argc, argv);
 	QNetStats qnetstats;

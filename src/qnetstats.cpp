@@ -1,6 +1,7 @@
 #include "qnetstats.h"
 #include "qnetstatsview.h"
 #include "configure.h"
+#include "projectinfo.h"
 
 #include <QApplication>
 #include <QMenu>
@@ -29,8 +30,6 @@
 #include <unistd.h>
 #include <cstring>
 #endif
-
-extern const char *programName;
 
 namespace {
 ViewOptions defaultInterfaceOptions(const QString &name) {
@@ -182,13 +181,14 @@ void QNetStats::setup() {
 }
 
 void QNetStats::setupBackupTrayIcon() {
-	mBackupTrayIcon = new QSystemTrayIcon(QIcon(":/resources/embedded/icons/interface_missing.png"), this);
-	mBackupTrayIcon->setToolTip("QNetStats — Configure Interfaces");
+	mBackupTrayIcon = new QSystemTrayIcon(
+		QIcon(QString::fromUtf8(ProjectInfo::EmbeddedIconsPath) + QStringLiteral("/interface_missing.png")), this);
+	mBackupTrayIcon->setToolTip(tr("%1 — Configure Interfaces").arg(QString::fromUtf8(ProjectInfo::Name)));
 	auto *mContextMenu = new QMenu(this);
 	mBackupStatisticsMenu = mContextMenu->addMenu(tr("Statistics"));
 	addInterfaceHistoryMenu(mContextMenu);
 	mContextMenu->addAction("Configure Interfaces", this, &QNetStats::showConfigure);
-	mContextMenu->addAction("Quit QNetStats", this, []() { QApplication::quit(); });
+	mContextMenu->addAction(tr("Quit %1").arg(QString::fromUtf8(ProjectInfo::Name)), this, []() { QApplication::quit(); });
 	mBackupTrayIcon->setContextMenu(mContextMenu);
 
 #ifndef Q_OS_MACOS
@@ -206,7 +206,7 @@ void QNetStats::setupBackupTrayIcon() {
 
 void QNetStats::setupFallbackWindow() {
 	mFallbackWindow = new QDialog(this);
-	mFallbackWindow->setWindowTitle(programName);
+	mFallbackWindow->setWindowTitle(QString::fromUtf8(ProjectInfo::Name));
 	auto *layout = new QVBoxLayout(mFallbackWindow);
 	auto *notice = new QLabel(tr("No system tray is available. Select an interface to view its statistics."), mFallbackWindow);
 	notice->setWordWrap(true);
@@ -219,7 +219,7 @@ void QNetStats::setupFallbackWindow() {
 	mFallbackStatistics->setEnabled(false);
 	mFallbackStatistics->setDefault(true);
 	auto *configure = new QPushButton(tr("Configure Interfaces"), mFallbackWindow);
-	auto *quit = new QPushButton(tr("Quit QNetStats"), mFallbackWindow);
+	auto *quit = new QPushButton(tr("Quit %1").arg(QString::fromUtf8(ProjectInfo::Name)), mFallbackWindow);
 	buttons->addWidget(mFallbackStatistics);
 	buttons->addWidget(configure);
 	buttons->addWidget(quit);
@@ -450,5 +450,5 @@ void QNetStats::showInterfaceNotification(const QString &message,
 			break;
 		}
 	}
-	target->showMessage(programName, message, icon, milliseconds);
+	target->showMessage(QString::fromUtf8(ProjectInfo::Name), message, icon, milliseconds);
 }

@@ -39,12 +39,11 @@
 #include "qnetstatsview.h"
 #include "qnetstats.h"
 #include "icontheme.h"
+#include "projectinfo.h"
 #include "statistics.h"
 #include "interfacehistory.h"
 #include "textstatistics.h"
 #include <QLocale>
-
-extern const char *programName;
 
 namespace {
 QIcon disconnectIcon(bool warning) {
@@ -171,7 +170,7 @@ QNetStatsView::QNetStatsView(QNetStats *parent, const QString &interface)
 #endif
 	parent->addInterfaceHistoryMenu(mContextMenu);
 	mContextMenu->addAction("Configure Interfaces", parent, &QNetStats::showConfigure);
-	mContextMenu->addAction("Quit QNetStats", parent, []() { QApplication::quit(); });
+	mContextMenu->addAction(tr("Quit %1").arg(QString::fromUtf8(ProjectInfo::Name)), parent, []() { QApplication::quit(); });
 
 	setupView();
 	mStatistics = new Statistics(this);

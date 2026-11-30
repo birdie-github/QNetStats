@@ -1,0 +1,22 @@
+#ifndef PROJECTINFO_H
+#define PROJECTINFO_H
+
+namespace ProjectInfo {
+inline constexpr char Name[] = "@APP_NAME@";
+inline constexpr char Binary[] = "@APP_BINARY@";
+inline constexpr char Id[] = "@APP_ID@";
+inline constexpr char Version[] = "@APP_VERSION@";
+inline constexpr char ReleaseDate[] = "@APP_RELEASE_DATE@";
+inline constexpr char Repository[] = "@APP_REPOSITORY@";
+inline constexpr char OriginalProject[] = "@APP_ORIGINAL_PROJECT@";
+inline constexpr char Developer[] = "@APP_DEVELOPER@";
+inline constexpr char Email[] = "@APP_EMAIL@";
+inline constexpr char Copyright[] = "@APP_COPYRIGHT@";
+
+inline constexpr char EmbeddedIconsPath[] = ":/@APP_RES_ROOT@/@APP_RES_EMBEDDED@/@APP_RES_ICONS@";
+inline constexpr char EmbeddedThemesPath[] = ":/@APP_RES_ROOT@/@APP_RES_EMBEDDED@/@APP_RES_THEMES@";
+inline constexpr char ExternalThemesSubdir[] = "/@APP_NAME@/@APP_RES_THEMES@";
+inline constexpr char ExternalTranslationsSubdir[] = "/@APP_NAME@/@APP_RES_TRANSLATIONS@";
+}
+
+#endif

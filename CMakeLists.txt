@@ -1,8 +1,33 @@
-cmake_minimum_required(VERSION 3.16)
-project(qnetstats)
+cmake_minimum_required(VERSION 3.19)
+
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/project.json" PROJECT_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/project.json"
+)
+
+string(JSON APP_NAME GET "${PROJECT_JSON}" "identity" "name")
+string(JSON APP_BUNDLE_NAMESPACE GET "${PROJECT_JSON}" "identity" "bundle_namespace")
+string(JSON APP_VERSION GET "${PROJECT_JSON}" "release" "version")
+string(JSON APP_RELEASE_DATE GET "${PROJECT_JSON}" "release" "date")
+string(JSON APP_REPOSITORY GET "${PROJECT_JSON}" "project" "repository")
+string(JSON APP_ORIGINAL_PROJECT GET "${PROJECT_JSON}" "project" "original_project")
+string(JSON APP_DEVELOPER GET "${PROJECT_JSON}" "project" "developer")
+string(JSON APP_EMAIL GET "${PROJECT_JSON}" "project" "email")
+string(JSON APP_COPYRIGHT GET "${PROJECT_JSON}" "project" "copyright")
+string(JSON APP_RES_ROOT GET "${PROJECT_JSON}" "resources" "root")
+string(JSON APP_RES_EMBEDDED GET "${PROJECT_JSON}" "resources" "embedded")
+string(JSON APP_RES_EXTERNAL GET "${PROJECT_JSON}" "resources" "external")
+string(JSON APP_RES_ICONS GET "${PROJECT_JSON}" "resources" "icons")
+string(JSON APP_RES_THEMES GET "${PROJECT_JSON}" "resources" "themes")
+string(JSON APP_RES_TRANSLATIONS GET "${PROJECT_JSON}" "resources" "translations")
+
+string(TOLOWER "${APP_NAME}" APP_BINARY)
+set(APP_ID "${APP_BUNDLE_NAMESPACE}.${APP_NAME}")
+
+project(${APP_NAME} VERSION ${APP_VERSION} LANGUAGES CXX)
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND NOT WIN32)
-    message(FATAL_ERROR "Building QNetStats is not supported on ${CMAKE_SYSTEM_NAME}")
+    message(FATAL_ERROR "Building ${APP_NAME} is not supported on ${CMAKE_SYSTEM_NAME}")
 endif()
 
 set(CMAKE_CXX_STANDARD 17)
@@ -28,13 +53,19 @@ else()
     message(FATAL_ERROR "USE_QT must be AUTO, 5, or 6")
 endif()
 
-message(STATUS "Building QNetStats with Qt ${QT_VERSION_MAJOR}")
+message(STATUS "Building ${APP_NAME} with Qt ${QT_VERSION_MAJOR}")
+
+configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/projectinfo.h.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/projectinfo.h"
+    @ONLY
+)
 
 set(CMAKE_AUTOMOC on)
 set(CMAKE_AUTOUIC on)
 set(CMAKE_AUTORCC on)
 
-add_executable(qnetstats
+add_executable(${APP_BINARY}
         src/icontheme.cpp
         src/icontheme.h
         src/interfacehistory.cpp
@@ -50,12 +81,15 @@ add_executable(qnetstats
         src/statistics.cpp
         src/configurebase.ui
         src/statisticsbase.ui
-        qnetstats.qrc
+        app.qrc
 )
 
-target_include_directories(qnetstats PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_include_directories(${APP_BINARY} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "${CMAKE_CURRENT_BINARY_DIR}"
+)
 
-target_link_libraries(qnetstats PRIVATE
+target_link_libraries(${APP_BINARY} PRIVATE
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Network
         Qt${QT_VERSION_MAJOR}::Svg
@@ -63,30 +97,45 @@ target_link_libraries(qnetstats PRIVATE
 )
 
 if(WIN32)
-    set_target_properties(qnetstats PROPERTIES WIN32_EXECUTABLE TRUE)
-    target_compile_definitions(qnetstats PRIVATE
+    set_target_properties(${APP_BINARY} PROPERTIES WIN32_EXECUTABLE TRUE)
+    target_compile_definitions(${APP_BINARY} PRIVATE
         WINVER=0x0A00 _WIN32_WINNT=0x0A00 NOMINMAX WIN32_LEAN_AND_MEAN)
-    target_link_libraries(qnetstats PRIVATE iphlpapi ws2_32)
+    target_link_libraries(${APP_BINARY} PRIVATE iphlpapi ws2_32)
     if(MSVC)
-        target_compile_options(qnetstats PRIVATE /utf-8)
+        target_compile_options(${APP_BINARY} PRIVATE /utf-8)
     endif()
 endif()
 
 if(APPLE)
-    set_target_properties(qnetstats PROPERTIES
+    set_target_properties(${APP_BINARY} PROPERTIES
         MACOSX_BUNDLE TRUE
-        OUTPUT_NAME QNetStats
+        OUTPUT_NAME "${APP_NAME}"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "${APP_ID}"
+        MACOSX_BUNDLE_BUNDLE_NAME "${APP_NAME}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${APP_VERSION}"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${APP_VERSION}"
+        MACOSX_BUNDLE_COPYRIGHT "${APP_COPYRIGHT}"
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/dist/macos/Info.plist.in")
-    target_sources(qnetstats PRIVATE dist/macos/QNetStats.icns)
-    set_source_files_properties(dist/macos/QNetStats.icns PROPERTIES
+    target_sources(${APP_BINARY} PRIVATE "dist/macos/${APP_NAME}.icns")
+    set_source_files_properties("dist/macos/${APP_NAME}.icns" PROPERTIES
         MACOSX_PACKAGE_LOCATION Resources)
 endif()
 
-install(TARGETS qnetstats RUNTIME DESTINATION bin BUNDLE DESTINATION .)
+install(TARGETS ${APP_BINARY} RUNTIME DESTINATION bin BUNDLE DESTINATION .)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    install(FILES dist/com.birdie-github.QNetStats.desktop
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/dist/app.desktop.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/${APP_ID}.desktop"
+        @ONLY
+    )
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/dist/app.appdata.xml.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/${APP_ID}.appdata.xml"
+        @ONLY
+    )
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/${APP_ID}.desktop"
             DESTINATION share/applications)
-    install(FILES dist/com.birdie-github.QNetStats.appdata.xml
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/${APP_ID}.appdata.xml"
             DESTINATION share/metainfo)
     install(DIRECTORY dist/hicolor
             DESTINATION share/icons)

@@ -1,11 +1,11 @@
 [Desktop Entry]
-Name=QNetStats
+Name=@APP_NAME@
 GenericName=Network Interface & Statistics Viewer
 Type=Application
-Exec=qnetstats
-Icon=com.birdie-github.QNetStats
+Exec=@APP_BINARY@
+Icon=@APP_ID@
 StartupNotify=true
-StartupWMClass=qnetstats
+StartupWMClass=@APP_BINARY@
 Comment=Simple network interface & statistics viewer
 Categories=Qt;Network;Utility;
 Terminal=false

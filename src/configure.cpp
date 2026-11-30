@@ -12,6 +12,7 @@
 #include <QStandardItemModel>
 #include <QSet>
 #include "icontheme.h"
+#include "projectinfo.h"
 #include "textstatistics.h"
 
 #include "configure.h"
@@ -20,8 +21,10 @@
 #include "ui_configurebase.h"
 
 Configure::Configure(QWidget *parent)
-		: QDialog(parent), Ui::ConfigureBase(), mInterfaceIcon(":/resources/embedded/icons/interface.png") {
+		: QDialog(parent), Ui::ConfigureBase(),
+		  mInterfaceIcon(QString::fromUtf8(ProjectInfo::EmbeddedIconsPath) + QStringLiteral("/interface.png")) {
 	setupUi(this);
+	setWindowTitle(tr("Configure Interfaces - %1").arg(QString::fromUtf8(ProjectInfo::Name)));
 	mInterfaces->setViewMode(QListWidget::ListMode);
 	setupTextStatisticsControls();
 
@@ -91,7 +94,7 @@ void Configure::refreshInterfaces() {
 			item->setData(Qt::UserRole, it.key());
 			item->setToolTip(it.key());
 			if (!available.contains(it.key())) {
-				item->setIcon(QIcon(":/resources/embedded/icons/interface_missing.png"));
+				item->setIcon(QIcon(QString::fromUtf8(ProjectInfo::EmbeddedIconsPath) + QStringLiteral("/interface_missing.png")));
 				item->setToolTip(tr("Interface currently unavailable"));
 			}
 			if (it.key() == selected)

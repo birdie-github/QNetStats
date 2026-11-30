@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+	<id>@APP_ID@</id>
+	<metadata_license>CC0-1.0</metadata_license>
+	<project_license>GPL-2.0</project_license>
+	<name>@APP_NAME@</name>
+	<summary>Simple network interface &amp; statistics viewer</summary>
+	<description>
+		<p>@APP_NAME@ is a simple Qt network interface viewer with an associated tray icon to monitor activity. It displays and graphs data transmission information for easy visualisation. It also displays information such as associated IPs and MAC addresses.</p>
+	</description>
+    <categories>
+        <category>Network</category>
+        <category>Utility</category>
+    </categories>
+	<launchable type="desktop-id">@APP_ID@.desktop</launchable>
+	<screenshots>
+		<screenshot type="default">
+			<image>https://raw.githubusercontent.com/@APP_DEVELOPER@/@APP_NAME@/main/.github/screenshots/StatisticsWindow.png</image>
+		</screenshot>
+		<screenshot>
+			<image>https://raw.githubusercontent.com/@APP_DEVELOPER@/@APP_NAME@/main/.github/screenshots/ConfigureWindow.png</image>
+		</screenshot>
+		<screenshot>
+			<image>https://raw.githubusercontent.com/@APP_DEVELOPER@/@APP_NAME@/main/.github/screenshots/TrayIcons.png</image>
+		</screenshot>
+	</screenshots>
+	<url type="homepage">@APP_REPOSITORY@</url>
+	<developer_name>@APP_DEVELOPER@</developer_name>
+    <releases>
+        <release version="@APP_VERSION@" date="@APP_RELEASE_DATE@"/>
+    </releases>
+	<provides>
+		<binary>@APP_BINARY@</binary>
+	</provides>
+</component>

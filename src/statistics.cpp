@@ -1,5 +1,6 @@
 #include "statistics.h"
 #include "chart.h"
+#include "projectinfo.h"
 #include "qnetstatsview.h"
 #include <QNetworkInterface>
 #include <QHostAddress>
@@ -28,7 +29,7 @@ Statistics::Statistics(QNetStatsView *parent)
 		: QDialog(parent), Ui::StatisticsBase(), mParent(parent) {
 
 	setupUi(this);
-	this->setWindowTitle(QString("Monitoring Interface %1 - QNetStats").arg(parent->displayName()));
+	this->setWindowTitle(tr("Monitoring Interface %1 - %2").arg(parent->displayName(), QString::fromUtf8(ProjectInfo::Name)));
 
 	auto *chart = new Chart(parent->getViewOptions(), parent->mSpeedHistoryTx, parent->mSpeedHistoryRx,
 							&parent->mMaxSpeed,
@@ -106,7 +107,7 @@ void Statistics::updateInterfaceDetails() {
 	const auto interface = QNetworkInterface::interfaceFromName(mParent->mInterface);
 	mDetailsClock.start();
 	mDetailsTimer->start(interval);
-	setWindowTitle(QString("Monitoring Interface %1 - QNetStats").arg(mParent->displayName()));
+	setWindowTitle(tr("Monitoring Interface %1 - %2").arg(mParent->displayName(), QString::fromUtf8(ProjectInfo::Name)));
 	mMTU->setNum(interface.maximumTransmissionUnit());
 	mMAC->setText(interface.hardwareAddress());
 	if (interface.flags() & QNetworkInterface::IsRunning) {
