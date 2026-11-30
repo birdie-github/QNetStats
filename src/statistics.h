@@ -5,6 +5,7 @@
 #include <QElapsedTimer>
 #include <QByteArray>
 #include <QPoint>
+#include <QSize>
 
 class QNetStatsView;
 class QTimer;
@@ -44,6 +45,10 @@ private:
 	QPoint mDragWindowStart;
 	QByteArray mNormalGeometry;
 	QByteArray mHiddenGeometry;
+	QSize mNormalSize;
+	QSize mHiddenSize;
+	Qt::WindowStates mNormalState = Qt::WindowNoState;
+	Qt::WindowStates mHiddenState = Qt::WindowNoState;
 	Qt::WindowFlags mNormalFlags;
 
 	void setCompact(bool compact);

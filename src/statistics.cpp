@@ -9,6 +9,7 @@
 #include <QShowEvent>
 #include <QHideEvent>
 #include <QApplication>
+#include <QGuiApplication>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QVBoxLayout>
@@ -16,11 +17,23 @@
 #include <QFontMetrics>
 
 namespace {
+bool isWayland() {
+	return QGuiApplication::platformName().startsWith(QLatin1String("wayland"));
+}
+
 QPoint mouseGlobalPosition(const QMouseEvent *event) {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 	return event->globalPosition().toPoint();
 #else
 	return event->globalPos();
+#endif
+}
+
+QPoint mouseLocalPosition(const QMouseEvent *event) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+	return event->position().toPoint();
+#else
+	return event->pos();
 #endif
 }
 }
@@ -171,8 +184,14 @@ void Statistics::showEvent(QShowEvent *event) {
 void Statistics::hideEvent(QHideEvent *event) {
 	// Window-flag changes also hide the dialog. They are mode transitions,
 	// not a request to remember the intermediate layout or window state.
-	if (!event->spontaneous() && !mChangingMode)
-		mHiddenGeometry = saveGeometry();
+	if (!event->spontaneous() && !mChangingMode) {
+		if (isWayland()) {
+			mHiddenSize = size();
+			mHiddenState = windowState() & (Qt::WindowMaximized | Qt::WindowFullScreen);
+		} else {
+			mHiddenGeometry = saveGeometry();
+		}
+	}
 	mDetailsTimer->stop();
 	mDragPending = false;
 	mManualDrag = false;
@@ -182,6 +201,14 @@ void Statistics::hideEvent(QHideEvent *event) {
 void Statistics::showWindow() {
 	if (isVisible())
 		return;
+	if (isWayland()) {
+		if (mHiddenSize.isValid()) {
+			resize(mHiddenSize);
+			setWindowState(mHiddenState);
+		}
+		show();
+		return;
+	}
 	if (mHiddenGeometry.isEmpty()) {
 		show();
 		return;
@@ -191,6 +218,10 @@ void Statistics::showWindow() {
 }
 
 void Statistics::showAtCurrentPosition() {
+	if (isWayland()) {
+		show();
+		return;
+	}
 	const QPoint framePosition = pos();
 	// A move performed by the window manager does not mark the QWidget as
 	// explicitly positioned. Without this, QDialog may reposition on show.
@@ -210,15 +241,24 @@ void Statistics::setCompact(bool compact) {
 	if (mCompact == compact)
 		return;
 
+	const bool wayland = isWayland();
 	const bool wasVisible = isVisible();
 	mChangingMode = true;
 	mHiddenGeometry.clear();
+	mHiddenSize = QSize();
+	mHiddenState = Qt::WindowNoState;
 	mDragPending = false;
 	mManualDrag = false;
 	if (compact) {
-		mNormalGeometry = saveGeometry();
+		if (wayland) {
+			mNormalSize = size();
+			mNormalState = windowState() & (Qt::WindowMaximized | Qt::WindowFullScreen);
+		} else {
+			mNormalGeometry = saveGeometry();
+		}
 		mNormalFlags = windowFlags();
-		const QRect chartGeometry(mChartWidget->mapToGlobal(QPoint(0, 0)), mChartWidget->size());
+		const QSize chartSize = mChartWidget->size();
+		const QRect chartGeometry(wayland ? QPoint() : mChartWidget->mapToGlobal(QPoint(0, 0)), chartSize);
 		mCompact = true;
 		mChart->removeWidget(mChartWidget);
 		mNormalContent->hide();
@@ -231,7 +271,10 @@ void Statistics::setCompact(bool compact) {
 		setWindowFlags(mNormalFlags | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
 		setWindowState(Qt::WindowNoState);
 		mRootLayout->activate();
-		setGeometry(chartGeometry);
+		if (wayland)
+			resize(chartSize);
+		else
+			setGeometry(chartGeometry);
 		mChartWidget->setToolTip(tr("Drag to move; double-click or press Escape to restore"));
 	} else {
 		mCompact = false;
@@ -242,7 +285,12 @@ void Statistics::setCompact(bool compact) {
 		mNormalContent->show();
 		setWindowFlags(mNormalFlags);
 		mRootLayout->activate();
-		restoreGeometry(mNormalGeometry);
+		if (wayland) {
+			resize(mNormalSize);
+			setWindowState(mNormalState);
+		} else {
+			restoreGeometry(mNormalGeometry);
+		}
 		mChartWidget->setToolTip(tr("Double-click for compact chart mode"));
 	}
 	// Changing window flags hides the dialog, and reparenting hides the chart.
@@ -281,23 +329,27 @@ bool Statistics::eventFilter(QObject *object, QEvent *event) {
 	if (event->type() == QEvent::MouseButtonPress) {
 		auto *mouse = static_cast<QMouseEvent *>(event);
 		if (mouse->button() == Qt::LeftButton) {
+			const bool wayland = isWayland();
 			mDragPending = true;
 			mManualDrag = false;
-			mDragStart = mouseGlobalPosition(mouse);
-			mDragWindowStart = pos();
+			mDragStart = wayland ? mouseLocalPosition(mouse) : mouseGlobalPosition(mouse);
+			mDragWindowStart = wayland ? QPoint() : pos();
 			return true;
 		}
 	} else if (event->type() == QEvent::MouseMove) {
 		auto *mouse = static_cast<QMouseEvent *>(event);
 		if ((mDragPending || mManualDrag) && (mouse->buttons() & Qt::LeftButton)) {
-			const QPoint delta = mouseGlobalPosition(mouse) - mDragStart;
+			const bool wayland = isWayland();
+			const QPoint currentPos = wayland ? mouseLocalPosition(mouse) : mouseGlobalPosition(mouse);
+			const QPoint delta = currentPos - mDragStart;
 			if (mDragPending && delta.manhattanLength() >= QApplication::startDragDistance()) {
 				mDragPending = false;
 #if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
 				if (windowHandle() && windowHandle()->startSystemMove())
 					return true;
 #endif
-				mManualDrag = true;
+				if (!wayland)
+					mManualDrag = true;
 			}
 			if (mManualDrag)
 				move(mDragWindowStart + delta);
