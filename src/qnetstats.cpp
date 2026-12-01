@@ -135,6 +135,10 @@ QNetStats::~QNetStats() {
 	delete mFallbackWindow;
 }
 
+bool QNetStats::TrayIconSlot::operator==(const TrayIconSlot &other) const {
+	return view == other.view && isText == other.isText;
+}
+
 void QNetStats::addInterfaceHistoryMenu(QMenu *menu) {
 	auto *history = menu->addMenu(tr("Interface History"));
 	connect(history, &QMenu::aboutToShow, this, [this, history]() {

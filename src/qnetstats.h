@@ -49,9 +49,7 @@ private:
 	struct TrayIconSlot {
 		QPointer<QNetStatsView> view;
 		bool isText = false;
-		bool operator==(const TrayIconSlot &other) const {
-			return view == other.view && isText == other.isText;
-		}
+		bool operator==(const TrayIconSlot &other) const;
 	};
 
 	typedef QHash<QString, QNetStatsView *> TrayIconMap;
