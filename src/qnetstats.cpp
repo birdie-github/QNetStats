@@ -413,12 +413,18 @@ void QNetStats::syncTrayIconOrder(bool force) {
 		mPendingShowIcons.append(slot);
 	}
 
+	constexpr int TrayReorderDelayMs = 100;
 	mLastOrderedIcons = desired.mid(0, keep);
-	if (!mPendingShowIcons.isEmpty())
-		mReorderTimer->start(hidAny ? 30 : 0);
+	if (!mPendingShowIcons.isEmpty()) {
+		if (hidAny)
+			mReorderTimer->start(TrayReorderDelayMs);
+		else
+			stepTrayReorder();
+	}
 }
 
 void QNetStats::stepTrayReorder() {
+	constexpr int TrayReorderDelayMs = 100;
 	while (!mPendingShowIcons.isEmpty()) {
 		const TrayIconSlot slot = mPendingShowIcons.takeFirst();
 		if (!slot.view)
@@ -429,7 +435,7 @@ void QNetStats::stepTrayReorder() {
 		slot.view->showRecreatedTrayIcon(slot.isText);
 		mLastOrderedIcons.append(slot);
 		if (!mPendingShowIcons.isEmpty())
-			mReorderTimer->start(30);
+			mReorderTimer->start(TrayReorderDelayMs);
 		return;
 	}
 }
