@@ -2,7 +2,9 @@
 #define QNETSTATS_H
 
 #include "configure.h"
+#include "preferences.h"
 #include <QHash>
+#include <QList>
 #include <QPointer>
 #include <QSystemTrayIcon>
 
@@ -11,7 +13,7 @@ class QListWidget;
 class QPushButton;
 class QMenu;
 class QAction;
-class Preferences;
+class QTimer;
 
 class QNetStats : public QDialog {
 Q_OBJECT
@@ -26,6 +28,7 @@ public:
 	static void readInterfaceConfig(const QString &ifName, ViewOptions *opts);
 
 	void checkTrayIconsAvailable();
+	TrayIconOrder trayIconOrder() const { return mTrayIconOrder; }
 	void addInterfaceHistoryMenu(QMenu *menu);
 	void showInterfaceNotification(const QString &message,
 		QSystemTrayIcon::MessageIcon icon, int milliseconds);
@@ -43,6 +46,14 @@ public slots:
 	void preferencesApply();
 
 private:
+	struct TrayIconSlot {
+		QPointer<QNetStatsView> view;
+		bool isText = false;
+		bool operator==(const TrayIconSlot &other) const {
+			return view == other.view && isText == other.isText;
+		}
+	};
+
 	typedef QHash<QString, QNetStatsView *> TrayIconMap;
 	QSystemTrayIcon *mBackupTrayIcon;
 	QMenu *mBackupStatisticsMenu;
@@ -54,6 +65,10 @@ private:
 	QPushButton *mFallbackStatistics;
 	QAction *mDonationAction = nullptr;
 	QPointer<QDialog> mAboutDialog;
+	TrayIconOrder mTrayIconOrder = TrayIconOrder::Automatic;
+	QTimer *mReorderTimer = nullptr;
+	QList<TrayIconSlot> mLastOrderedIcons;
+	QList<TrayIconSlot> mPendingShowIcons;
 
 	void setup();
 
@@ -61,6 +76,8 @@ private:
 	void setupFallbackWindow();
 	void updateFallbackWindow();
 	void showSelectedStatistics();
+	void syncTrayIconOrder(bool force = false);
+	void stepTrayReorder();
 
 	void saveConfig(const OptionsMap &options);
 };

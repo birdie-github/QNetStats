@@ -226,18 +226,68 @@ void QNetStatsView::setupTrayIcon() {
 	mIconDownload = icons.download;
 	mIconDuplex = icons.duplex;
 	mCurrentIcon = &mIconIdle;
-	mTrayIcon->setContextMenu(mContextMenu);
+	configureActivityTrayIcon();
 	const bool activityWarning = !mDisconnectedAt.isNull() && !warningUsesTextIcon();
 	const bool textWarning = !mDisconnectedAt.isNull() && warningUsesTextIcon();
-	if (!activityWarning) {
+	setTrayIconVisible(false, activityWarning || (mOptions.mDisplayTrayIcon && mCarrier && mInterfaceExists));
+	configureTextTrayIcon();
+	setTrayIconVisible(true, textWarning || (mOptions.mDisplayTextStatistics && mCarrier && mInterfaceExists));
+	updateWarningPresentation();
+}
+
+void QNetStatsView::configureActivityTrayIcon() {
+	mTrayIcon->setContextMenu(mContextMenu);
+	if (mDisconnectedAt.isNull() || warningUsesTextIcon()) {
 		mTrayIcon->setToolTip(QString("Monitoring %1").arg(displayName()));
 		mTrayIcon->setIcon(*mCurrentIcon);
 	}
-	mTrayIcon->setVisible(activityWarning || (mOptions.mDisplayTrayIcon && mCarrier && mInterfaceExists));
+}
+
+void QNetStatsView::configureTextTrayIcon() {
 	mTextTrayIcon->setContextMenu(mContextMenu);
 	updateTextTrayIcon(true);
-	mTextTrayIcon->setVisible(textWarning || (mOptions.mDisplayTextStatistics && mCarrier && mInterfaceExists));
-	updateWarningPresentation();
+}
+
+bool QNetStatsView::isTrayIconShown(bool isText) const {
+	const QSystemTrayIcon *slot = isText ? mTextTrayIcon : mTrayIcon;
+	return slot && slot->isVisible();
+}
+
+void QNetStatsView::hideAndDestroyTrayIcon(bool isText) {
+	QSystemTrayIcon *&slot = isText ? mTextTrayIcon : mTrayIcon;
+	slot->hide();
+	delete slot;
+	slot = new QSystemTrayIcon(this);
+	slot->setContextMenu(mContextMenu);
+	connect(slot, &QSystemTrayIcon::activated, this, &QNetStatsView::iconActivated);
+}
+
+void QNetStatsView::showRecreatedTrayIcon(bool isText) {
+	if (isText) {
+		configureTextTrayIcon();
+		updateWarningPresentation();
+		if (mTextIconDesired)
+			mTextTrayIcon->show();
+	} else {
+		configureActivityTrayIcon();
+		updateWarningPresentation();
+		if (mActivityIconDesired)
+			mTrayIcon->show();
+	}
+}
+
+bool QNetStatsView::setTrayIconVisible(bool isText, bool visible) {
+	bool &desired = isText ? mTextIconDesired : mActivityIconDesired;
+	const bool changed = (desired != visible);
+	desired = visible;
+	QSystemTrayIcon *slot = isText ? mTextTrayIcon : mTrayIcon;
+	if (!visible) {
+		slot->hide();
+	} else if (mParent->trayIconOrder() == TrayIconOrder::Automatic) {
+		if (!slot->isVisible())
+			slot->show();
+	}
+	return changed;
 }
 
 bool QNetStatsView::warningUsesTextIcon() const {
@@ -280,7 +330,7 @@ void QNetStatsView::updateWarningPresentation() {
 	if (target->toolTip() != tooltip)
 		target->setToolTip(tooltip);
 	// Leave the icon registered during the blank phase, including while down.
-	target->show();
+	setTrayIconVisible(warningUsesTextIcon(), true);
 	if (mWarningDialog)
 		mWarningDialog->setInformativeText(description);
 }
@@ -337,9 +387,9 @@ void QNetStatsView::checkMissingInterface() {
 				clearDisconnectWarning();
 		}
 		if (mDisconnectedAt.isNull() || warningUsesTextIcon())
-			mTrayIcon->setVisible(mCarrier && mOptions.mDisplayTrayIcon);
+			setTrayIconVisible(false, mCarrier && mOptions.mDisplayTrayIcon);
 		if (mDisconnectedAt.isNull() || !warningUsesTextIcon())
-			mTextTrayIcon->setVisible(mCarrier && mOptions.mDisplayTextStatistics);
+			setTrayIconVisible(true, mCarrier && mOptions.mDisplayTextStatistics);
 		updateWarningPresentation();
 		if (mOptions.mNotifications)
 			mParent->showInterfaceNotification(QString("Interface %1 reappeared!").arg(displayName()),
@@ -364,9 +414,9 @@ void QNetStatsView::interfaceMissing() {
 							   QSystemTrayIcon::Information,
 							   3000);
 	if (mDisconnectedAt.isNull() || warningUsesTextIcon())
-		mTrayIcon->hide();
+		setTrayIconVisible(false, false);
 	if (mDisconnectedAt.isNull() || !warningUsesTextIcon())
-		mTextTrayIcon->hide();
+		setTrayIconVisible(true, false);
 	updateWarningPresentation();
 	disconnect(mTimer, &QTimer::timeout, this, &QNetStatsView::updateStats);
 	connect(mTimer, &QTimer::timeout, this, &QNetStatsView::checkMissingInterface);
@@ -431,14 +481,10 @@ void QNetStatsView::updateStats() {
 									   3000);
 		}
 		bool visibilityChanged = false;
-		if (mTrayIcon->isVisible() && (mDisconnectedAt.isNull() || warningUsesTextIcon())) {
-			mTrayIcon->hide();
-			visibilityChanged = true;
-		}
-		if (mTextTrayIcon->isVisible() && (mDisconnectedAt.isNull() || !warningUsesTextIcon())) {
-			mTextTrayIcon->hide();
-			visibilityChanged = true;
-		}
+		if (mActivityIconDesired && (mDisconnectedAt.isNull() || warningUsesTextIcon()))
+			visibilityChanged |= setTrayIconVisible(false, false);
+		if (mTextIconDesired && (mDisconnectedAt.isNull() || !warningUsesTextIcon()))
+			visibilityChanged |= setTrayIconVisible(true, false);
 		if (visibilityChanged)
 			mParent->checkTrayIconsAvailable();
 		updateWarningPresentation();
@@ -448,14 +494,10 @@ void QNetStatsView::updateStats() {
 	mCarrier = true;
 	clearDisconnectWarning();
 	bool visibilityChanged = false;
-	if (mOptions.mDisplayTrayIcon && !mTrayIcon->isVisible()) {
-		mTrayIcon->show();
-		visibilityChanged = true;
-	}
-	if (mOptions.mDisplayTextStatistics && !mTextTrayIcon->isVisible()) {
-		mTextTrayIcon->show();
-		visibilityChanged = true;
-	}
+	if (mOptions.mDisplayTrayIcon && !mActivityIconDesired)
+		visibilityChanged |= setTrayIconVisible(false, true);
+	if (mOptions.mDisplayTextStatistics && !mTextIconDesired)
+		visibilityChanged |= setTrayIconVisible(true, true);
 	if (visibilityChanged)
 		mParent->checkTrayIconsAvailable();
 	if (carrierWasDown)

@@ -2,6 +2,7 @@
 #include "projectinfo.h"
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -48,6 +49,30 @@ QString macosLaunchAgentPath() {
 	return homeDir + QStringLiteral("/Library/LaunchAgents/") + QString::fromUtf8(ProjectInfo::Id) + QStringLiteral(".plist");
 }
 #endif
+
+QString trayOrderToString(TrayIconOrder order) {
+	switch (order) {
+	case TrayIconOrder::InterfacesFirst:
+		return QStringLiteral("interfaces-first");
+	case TrayIconOrder::StatsFirst:
+		return QStringLiteral("stats-first");
+	case TrayIconOrder::PerInterface:
+		return QStringLiteral("per-interface");
+	case TrayIconOrder::Automatic:
+		break;
+	}
+	return QStringLiteral("automatic");
+}
+
+TrayIconOrder trayOrderFromString(const QString &value) {
+	if (value == QLatin1String("interfaces-first"))
+		return TrayIconOrder::InterfacesFirst;
+	if (value == QLatin1String("stats-first"))
+		return TrayIconOrder::StatsFirst;
+	if (value == QLatin1String("per-interface"))
+		return TrayIconOrder::PerInterface;
+	return TrayIconOrder::Automatic;
+}
 }
 
 GlobalPreferences GlobalPreferences::load() {
@@ -60,6 +85,8 @@ GlobalPreferences GlobalPreferences::load() {
 	prefs.mChartFrameRate = std::clamp(
 		settings.value(QStringLiteral("ChartFrameRate"), DefaultChartFrameRate).toInt(),
 		MinChartFrameRate, MaxChartFrameRate);
+	prefs.mTrayIconOrder = trayOrderFromString(
+		settings.value(QStringLiteral("TrayIconOrder"), QStringLiteral("automatic")).toString());
 	settings.endGroup();
 	prefs.mStartOnLogin = isAutoStartEnabled();
 	return prefs;
@@ -76,6 +103,10 @@ void GlobalPreferences::save() const {
 		settings.remove(QStringLiteral("ChartFrameRate"));
 	else
 		settings.setValue(QStringLiteral("ChartFrameRate"), mChartFrameRate);
+	if (mTrayIconOrder == TrayIconOrder::Automatic)
+		settings.remove(QStringLiteral("TrayIconOrder"));
+	else
+		settings.setValue(QStringLiteral("TrayIconOrder"), trayOrderToString(mTrayIconOrder));
 	settings.endGroup();
 }
 
@@ -215,6 +246,13 @@ Preferences::Preferences(QWidget *parent) : QDialog(parent) {
 	auto *generalForm = new QFormLayout(generalGroup);
 	mStartOnLogin = new QCheckBox(tr("Start automatically on login"), generalGroup);
 	generalForm->addRow(mStartOnLogin);
+	mTrayIconOrder = new QComboBox(generalGroup);
+	mTrayIconOrder->addItem(tr("Automatic (system default)"), int(TrayIconOrder::Automatic));
+	mTrayIconOrder->addItem(tr("Interfaces -> Stats"), int(TrayIconOrder::InterfacesFirst));
+	mTrayIconOrder->addItem(tr("Stats -> Interfaces"), int(TrayIconOrder::StatsFirst));
+	mTrayIconOrder->addItem(tr("Grouped by interface"), int(TrayIconOrder::PerInterface));
+	mTrayIconOrder->setToolTip(tr("Controls the relative order of QNetStats tray icons. Non-automatic modes hide and re-register affected icons when an icon is added or reordered; support depends on the system tray panel."));
+	generalForm->addRow(tr("Systray items ordering:"), mTrayIconOrder);
 	layout->addWidget(generalGroup);
 
 	auto *chartGroup = new QGroupBox(tr("Statistics Chart"), this);
@@ -253,6 +291,8 @@ void Preferences::showEvent(QShowEvent *event) {
 void Preferences::loadFromSystem() {
 	const GlobalPreferences prefs = GlobalPreferences::load();
 	mStartOnLogin->setChecked(prefs.mStartOnLogin);
+	const int orderIndex = mTrayIconOrder->findData(int(prefs.mTrayIconOrder));
+	mTrayIconOrder->setCurrentIndex(orderIndex >= 0 ? orderIndex : 0);
 	mChartHistorySize->setValue(prefs.mChartHistorySize);
 	mChartFrameRate->setValue(prefs.mChartFrameRate);
 }
@@ -260,6 +300,7 @@ void Preferences::loadFromSystem() {
 GlobalPreferences Preferences::preferences() const {
 	GlobalPreferences prefs;
 	prefs.mStartOnLogin = mStartOnLogin->isChecked();
+	prefs.mTrayIconOrder = static_cast<TrayIconOrder>(mTrayIconOrder->currentData().toInt());
 	prefs.mChartHistorySize = mChartHistorySize->value();
 	prefs.mChartFrameRate = mChartFrameRate->value();
 	return prefs;

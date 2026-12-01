@@ -84,6 +84,7 @@ void saveColorOverride(QSettings &settings, const char *key,
 }
 
 QNetStats::QNetStats() : QDialog(nullptr, Qt::Window), mConfigure(nullptr) {
+	mTrayIconOrder = GlobalPreferences::load().mTrayIconOrder;
 	// read the current views from config file
 	QSettings settings;
 	QStringList views = settings.value("CurrentViews", QStringList()).toStringList();
@@ -154,18 +155,15 @@ void QNetStats::checkTrayIconsAvailable() {
 	mBackupStatisticsMenu->clear();
 	QStringList names = mViews.keys();
 	names.sort();
+	bool anyVisible = false;
 	for (const QString &name : names) {
 		auto *view = mViews.value(name);
 		mBackupStatisticsMenu->addAction(view->displayName(), view, &QNetStatsView::showStatistics);
+		anyVisible |= view->trayIconVisible();
 	}
 	mBackupStatisticsMenu->setEnabled(!names.isEmpty());
-	for (auto view: mViews) {
-		if (view->trayIconVisible()) {
-			mBackupTrayIcon->hide();
-			return;
-		}
-	}
-	mBackupTrayIcon->show();
+	mBackupTrayIcon->setVisible(!anyVisible);
+	syncTrayIconOrder(false);
 }
 
 void QNetStats::setup() {
@@ -180,6 +178,9 @@ void QNetStats::setup() {
 	mConfigure = new Configure(nullptr);
 	mPreferences = new Preferences(nullptr);
 	connect(mPreferences, &Preferences::applied, this, &QNetStats::preferencesApply);
+	mReorderTimer = new QTimer(this);
+	mReorderTimer->setSingleShot(true);
+	connect(mReorderTimer, &QTimer::timeout, this, &QNetStats::stepTrayReorder);
 	setupBackupTrayIcon();
 	setupFallbackWindow();
 
@@ -325,8 +326,108 @@ void QNetStats::showPreferences() {
 
 void QNetStats::preferencesApply() {
 	const GlobalPreferences prefs = mPreferences->preferences();
+	const bool orderChanged = prefs.mTrayIconOrder != mTrayIconOrder;
+	mTrayIconOrder = prefs.mTrayIconOrder;
 	for (auto *view : mViews)
 		view->applyPreferences(prefs);
+	if (orderChanged)
+		syncTrayIconOrder(true);
+}
+
+void QNetStats::syncTrayIconOrder(bool force) {
+	if (mTrayIconOrder == TrayIconOrder::Automatic) {
+		mReorderTimer->stop();
+		mPendingShowIcons.clear();
+		mLastOrderedIcons.clear();
+		for (auto *view : mViews) {
+			if (view->shouldShowActivityIcon() && !view->isTrayIconShown(false))
+				view->showRecreatedTrayIcon(false);
+			if (view->shouldShowTextIcon() && !view->isTrayIconShown(true))
+				view->showRecreatedTrayIcon(true);
+		}
+		return;
+	}
+
+	QStringList names = mViews.keys();
+	names.sort();
+	QList<TrayIconSlot> desired;
+	auto appendSlot = [&desired](QNetStatsView *view, bool isText) {
+		if (isText ? view->shouldShowTextIcon() : view->shouldShowActivityIcon())
+			desired.append({view, isText});
+	};
+	if (mTrayIconOrder == TrayIconOrder::InterfacesFirst) {
+		for (const QString &name : names)
+			appendSlot(mViews.value(name), false);
+		for (const QString &name : names)
+			appendSlot(mViews.value(name), true);
+	} else if (mTrayIconOrder == TrayIconOrder::StatsFirst) {
+		for (const QString &name : names)
+			appendSlot(mViews.value(name), true);
+		for (const QString &name : names)
+			appendSlot(mViews.value(name), false);
+	} else {
+		for (const QString &name : names) {
+			QNetStatsView *view = mViews.value(name);
+			appendSlot(view, false);
+			appendSlot(view, true);
+		}
+	}
+
+	QList<TrayIconSlot> current;
+	for (const TrayIconSlot &slot : mLastOrderedIcons) {
+		if (slot.view && desired.contains(slot) && slot.view->isTrayIconShown(slot.isText))
+			current.append(slot);
+	}
+
+	int keep = 0;
+	if (!force) {
+		while (keep < current.size() && keep < desired.size() && current[keep] == desired[keep])
+			++keep;
+	}
+
+	if (keep == desired.size() && current.size() == desired.size() && !mReorderTimer->isActive()) {
+		mLastOrderedIcons = desired;
+		return;
+	}
+
+	mReorderTimer->stop();
+	mPendingShowIcons.clear();
+
+	bool hidAny = false;
+	for (int i = keep; i < current.size(); ++i) {
+		if (current[i].view && current[i].view->isTrayIconShown(current[i].isText)) {
+			current[i].view->hideAndDestroyTrayIcon(current[i].isText);
+			hidAny = true;
+		}
+	}
+	for (int i = keep; i < desired.size(); ++i) {
+		const TrayIconSlot &slot = desired[i];
+		if (slot.view && slot.view->isTrayIconShown(slot.isText)) {
+			slot.view->hideAndDestroyTrayIcon(slot.isText);
+			hidAny = true;
+		}
+		mPendingShowIcons.append(slot);
+	}
+
+	mLastOrderedIcons = desired.mid(0, keep);
+	if (!mPendingShowIcons.isEmpty())
+		mReorderTimer->start(hidAny ? 30 : 0);
+}
+
+void QNetStats::stepTrayReorder() {
+	while (!mPendingShowIcons.isEmpty()) {
+		const TrayIconSlot slot = mPendingShowIcons.takeFirst();
+		if (!slot.view)
+			continue;
+		const bool wanted = slot.isText ? slot.view->shouldShowTextIcon() : slot.view->shouldShowActivityIcon();
+		if (!wanted)
+			continue;
+		slot.view->showRecreatedTrayIcon(slot.isText);
+		mLastOrderedIcons.append(slot);
+		if (!mPendingShowIcons.isEmpty())
+			mReorderTimer->start(30);
+		return;
+	}
 }
 
 void QNetStats::showAbout() {
@@ -483,7 +584,6 @@ void QNetStats::saveConfig(const OptionsMap &options) {
 				mViews.erase(trayIcon);
 			}
 		}
-		checkTrayIconsAvailable();
 	}
 
 	settings.setValue("CurrentViews", QStringList(mViews.keys()));

@@ -64,7 +64,12 @@ public:
 	// Calculate a rate from traffic deltas and their measured durations.
 	inline double calcSpeed(const double *buffer) const;
 
-	inline bool trayIconVisible() { return mTrayIcon->isVisible() || mTextTrayIcon->isVisible(); }
+	bool trayIconVisible() const { return mActivityIconDesired || mTextIconDesired; }
+	bool shouldShowActivityIcon() const { return mActivityIconDesired; }
+	bool shouldShowTextIcon() const { return mTextIconDesired; }
+	bool isTrayIconShown(bool isText) const;
+	void hideAndDestroyTrayIcon(bool isText);
+	void showRecreatedTrayIcon(bool isText);
 
 signals:
 	void chartHistoryChanged(bool reset);
@@ -79,6 +84,11 @@ private:
 	bool mCarrier;                    // Interface carrier is on?
 	QSystemTrayIcon *mTrayIcon;
 	QSystemTrayIcon *mTextTrayIcon;
+	bool mActivityIconDesired = false;
+	bool mTextIconDesired = false;
+	bool setTrayIconVisible(bool isText, bool visible);
+	void configureActivityTrayIcon();
+	void configureTextTrayIcon();
 	QString mLastUpload, mLastDownload;
 	QString mDisplayName;
 	bool mRatesAvailable = false;

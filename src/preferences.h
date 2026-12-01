@@ -4,8 +4,16 @@
 #include <QDialog>
 
 class QCheckBox;
+class QComboBox;
 class QShowEvent;
 class QSpinBox;
+
+enum class TrayIconOrder {
+	Automatic = 0,
+	InterfacesFirst = 1,
+	StatsFirst = 2,
+	PerInterface = 3
+};
 
 struct GlobalPreferences {
 	static constexpr int DefaultChartHistorySize = 50;
@@ -19,6 +27,7 @@ struct GlobalPreferences {
 	int mChartHistorySize = DefaultChartHistorySize;
 	int mChartFrameRate = DefaultChartFrameRate;
 	bool mStartOnLogin = false;
+	TrayIconOrder mTrayIconOrder = TrayIconOrder::Automatic;
 
 	static GlobalPreferences load();
 	static bool isAutoStartEnabled();
@@ -44,6 +53,7 @@ private:
 	void applyChanges();
 
 	QCheckBox *mStartOnLogin;
+	QComboBox *mTrayIconOrder;
 	QSpinBox *mChartHistorySize;
 	QSpinBox *mChartFrameRate;
 };
