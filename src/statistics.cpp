@@ -17,6 +17,7 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QSettings>
 #include <QShowEvent>
 #include <QStringList>
 #include <QStyle>
@@ -111,15 +112,15 @@ public:
 };
 }
 
-Statistics::Statistics(QNetStatsView *parent)
+Statistics::Statistics(QNetStatsView *parent, int chartFrameRate)
 		: QDialog(nullptr), mParent(parent) {
 
 	setupDialogUi();
 	this->setWindowTitle(tr("Monitoring Interface %1 - %2").arg(parent->displayName(), QString::fromUtf8(ProjectInfo::Name)));
 
-	auto *chart = new Chart(parent->getViewOptions(), parent->mSpeedHistoryTx, parent->mSpeedHistoryRx,
+	auto *chart = new Chart(parent->getViewOptions(), parent->mSpeedHistoryTx.data(), parent->mSpeedHistoryRx.data(),
 							&parent->mMaxSpeed,
-							&parent->mSpeedHistoryPtr, QNetStatsView::HISTORY_SIZE);
+							&parent->mSpeedHistoryPtr, parent->historySize(), chartFrameRate);
 	mChart->addWidget(chart);
 	mChartWidget = chart;
 	chart->installEventFilter(this);
@@ -153,7 +154,16 @@ Statistics::Statistics(QNetStatsView *parent)
 		mMaxSpeed->setText(locale().formattedDataSize(speed) + "/s");
 		updateCompactLabels();
 	});
-	connect(mScopeOs, &QRadioButton::toggled, this, &Statistics::updateStatistics);
+	connect(mScopeOs, &QRadioButton::toggled, this, [this](bool osChecked) {
+		QSettings settings;
+		settings.beginGroup(QStringLiteral("Preferences"));
+		if (osChecked)
+			settings.remove(QStringLiteral("StatisticsScopeSession"));
+		else
+			settings.setValue(QStringLiteral("StatisticsScopeSession"), true);
+		settings.endGroup();
+		updateStatistics();
+	});
 	connect(mOk, &QPushButton::clicked, this, &Statistics::hideWindow);
 }
 
@@ -220,8 +230,10 @@ QWidget *Statistics::createStatisticsTab() {
 
 	auto *scopeRow = new QHBoxLayout;
 	mScopeOs = new QRadioButton(tr("Entire interface lifetime (OS)"), tab);
-	mScopeOs->setChecked(true);
 	mScopeSession = new QRadioButton(tr("Since application started"), tab);
+	const bool sessionScope = QSettings().value(QStringLiteral("Preferences/StatisticsScopeSession"), false).toBool();
+	mScopeSession->setChecked(sessionScope);
+	mScopeOs->setChecked(!sessionScope);
 	scopeRow->addWidget(mScopeOs);
 	scopeRow->addWidget(mScopeSession);
 	scopeRow->addStretch();
@@ -395,6 +407,14 @@ void Statistics::updateTabSize(int tabIndex) {
 void Statistics::updateDetailsInterval() {
 	if (isVisible())
 		updateInterfaceDetails();
+}
+
+void Statistics::setChartHistorySource(const double *uploadBuffer, const double *downloadBuffer, int bufferSize) {
+	mChartWidget->setHistorySource(uploadBuffer, downloadBuffer, bufferSize);
+}
+
+void Statistics::setChartFrameRate(int fps) {
+	mChartWidget->setFrameRate(fps);
 }
 
 void Statistics::showEvent(QShowEvent *event) {

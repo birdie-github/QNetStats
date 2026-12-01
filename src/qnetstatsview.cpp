@@ -40,6 +40,7 @@
 #include "qnetstatsview.h"
 #include "qnetstats.h"
 #include "icontheme.h"
+#include "preferences.h"
 #include "projectinfo.h"
 #include "statistics.h"
 #include "interfacehistory.h"
@@ -148,6 +149,10 @@ QNetStatsView::QNetStatsView(QNetStats *parent, const QString &interface)
 	mInterface = interface;
 	mCarrier = false;
 
+	const GlobalPreferences prefs = GlobalPreferences::load();
+	mSpeedHistoryRx.assign(prefs.mChartHistorySize, 0.0);
+	mSpeedHistoryTx.assign(prefs.mChartHistorySize, 0.0);
+
 	QNetStats::readInterfaceConfig(interface, &mOptions);
 	mHistory = new InterfaceHistory(this);
 	mTimer = new QTimer(this);
@@ -171,11 +176,12 @@ QNetStatsView::QNetStatsView(QNetStats *parent, const QString &interface)
 #endif
 	parent->addInterfaceHistoryMenu(mContextMenu);
 	mContextMenu->addAction("Configure Interfaces", parent, &QNetStats::showConfigure);
+	mContextMenu->addAction(tr("Preferences"), parent, &QNetStats::showPreferences);
 	mContextMenu->addAction(tr("About"), parent, &QNetStats::showAbout);
 	mContextMenu->addAction(tr("Quit"), parent, []() { QApplication::quit(); });
 
 	setupView();
-	mStatistics = new Statistics(this);
+	mStatistics = new Statistics(this, prefs.mChartFrameRate);
 	setupTrayIcon();
 
 	mTimer->start(mOptions.mUpdateInterval);
@@ -376,6 +382,30 @@ void QNetStatsView::updateViewOptions() {
 	setupTrayIcon();
 }
 
+void QNetStatsView::applyPreferences(const GlobalPreferences &prefs) {
+	const int newSize = std::clamp(prefs.mChartHistorySize,
+		GlobalPreferences::MinChartHistorySize, GlobalPreferences::MaxChartHistorySize);
+	const int oldSize = historySize();
+	if (newSize != oldSize) {
+		std::vector<double> nextRx(newSize, 0.0);
+		std::vector<double> nextTx(newSize, 0.0);
+		const int count = std::min(oldSize, newSize);
+		for (int i = 0; i < count; ++i) {
+			const int oldIdx = (mSpeedHistoryPtr + oldSize - count + 1 + i) % oldSize;
+			const int newIdx = newSize - count + i;
+			nextRx[newIdx] = mSpeedHistoryRx[oldIdx];
+			nextTx[newIdx] = mSpeedHistoryTx[oldIdx];
+		}
+		mSpeedHistoryRx = std::move(nextRx);
+		mSpeedHistoryTx = std::move(nextTx);
+		mSpeedHistoryPtr = newSize - 1;
+		calcMaxSpeed();
+		mStatistics->setChartHistorySource(mSpeedHistoryTx.data(), mSpeedHistoryRx.data(), newSize);
+		emit chartHistoryChanged(true);
+	}
+	mStatistics->setChartFrameRate(prefs.mChartFrameRate);
+}
+
 void QNetStatsView::updateStats() {
 	const InterfaceSample sample = readInterfaceSample();
 	mInterfaceExists = sample.exists;
@@ -455,7 +485,7 @@ void QNetStatsView::updateStats() {
 		const double elapsedSeconds = double(elapsedNs) / 1000000000.0;
 		if (++mDeltaBufferPtr == SPEED_BUFFER_SIZE)
 			mDeltaBufferPtr = 0;
-		if (++mSpeedHistoryPtr == HISTORY_SIZE)
+		if (++mSpeedHistoryPtr >= historySize())
 			mSpeedHistoryPtr = 0;
 
 		mSampleSeconds[mDeltaBufferPtr] = elapsedSeconds;

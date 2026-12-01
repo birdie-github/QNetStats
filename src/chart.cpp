@@ -50,11 +50,11 @@ QPainterPath roundedTrace(const QPolygonF &points) {
 }
 
 Chart::Chart(const ViewOptions *interfaceOptions, const double *uploadBuffer, const double *downloadBuffer,
-			 const double *maxspeed, const int *ptr, int bufferSize)
+			 const double *maxspeed, const int *ptr, int bufferSize, int frameRate)
 	: QWidget(), mInterfaceOptions(interfaceOptions), mUplBuffer(uploadBuffer),
 	  mDldBuffer(downloadBuffer), mMaxSpeed(maxspeed), mPtr(ptr), mBufferSize(bufferSize),
 	  mFrameTimer(new QTimer(this)) {
-	mFrameTimer->setInterval(33);
+	setFrameRate(frameRate);
 	mFrameTimer->setTimerType(Qt::PreciseTimer);
 	connect(mFrameTimer, &QTimer::timeout, this, [this]() {
 		emit maximumSpeedChanged(displayedMaximumSpeed());
@@ -63,6 +63,18 @@ Chart::Chart(const ViewOptions *interfaceOptions, const double *uploadBuffer, co
 			mFrameTimer->stop();
 	});
 	snapshotHistory();
+}
+
+void Chart::setHistorySource(const double *uploadBuffer, const double *downloadBuffer, int bufferSize) {
+	mUplBuffer = uploadBuffer;
+	mDldBuffer = downloadBuffer;
+	mBufferSize = bufferSize;
+	snapshotHistory();
+}
+
+void Chart::setFrameRate(int fps) {
+	const int clamped = std::clamp(fps, 1, 240);
+	mFrameTimer->setInterval(std::max(1, int(std::lround(1000.0 / clamped))));
 }
 
 double Chart::animationProgress() const {

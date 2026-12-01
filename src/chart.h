@@ -15,7 +15,9 @@ class Chart : public QWidget {
 Q_OBJECT
 public:
 	Chart(const ViewOptions *interfaceOptions, const double *uploadBuffer, const double *downloadBuffer,
-		  const double *maxspeed, const int *ptr, int bufferSize);
+		  const double *maxspeed, const int *ptr, int bufferSize, int frameRate = 30);
+	void setHistorySource(const double *uploadBuffer, const double *downloadBuffer, int bufferSize);
+	void setFrameRate(int fps);
 	void sampleUpdated(bool reset);
 	double displayedMaximumSpeed() const;
 

@@ -11,6 +11,7 @@ class QListWidget;
 class QPushButton;
 class QMenu;
 class QAction;
+class Preferences;
 
 class QNetStats : public QDialog {
 Q_OBJECT
@@ -32,10 +33,14 @@ public:
 public slots:
 
 	void showConfigure();
+	void showPreferences();
 	void showAbout();
 
 	/// Configure dialog Apply button
 	void configApply();
+
+	/// Preferences dialog Apply/OK
+	void preferencesApply();
 
 private:
 	typedef QHash<QString, QNetStatsView *> TrayIconMap;
@@ -43,6 +48,7 @@ private:
 	QMenu *mBackupStatisticsMenu;
 	TrayIconMap mViews;
 	Configure *mConfigure;
+	Preferences *mPreferences = nullptr;
 	QDialog *mFallbackWindow;
 	QListWidget *mFallbackInterfaces;
 	QPushButton *mFallbackStatistics;

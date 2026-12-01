@@ -80,6 +80,8 @@ add_executable(${APP_BINARY}
         src/qnetstats.cpp
         src/qnetstatsview.cpp
         src/main.cpp
+        src/preferences.cpp
+        src/preferences.h
         src/statistics.cpp
         app.qrc
 )

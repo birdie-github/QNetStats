@@ -7,7 +7,10 @@
 #include <QElapsedTimer>
 #include <QDateTime>
 #include <QPointer>
+#include <vector>
 #include "configure.h"
+
+struct GlobalPreferences;
 
 class QNetStats;
 class Statistics;
@@ -22,7 +25,6 @@ Q_OBJECT
 
 public:
 	enum BUFFER_SIZES {
-		HISTORY_SIZE = 50,    // Tamanho do historico.
 		SPEED_BUFFER_SIZE = 10    // Tamanho do buffer usado para calcular a velocidade
 	};
 
@@ -37,9 +39,9 @@ public:
 	int mDeltaBufferPtr{};
 	int mSpeedHistoryPtr{};
 
-	// History buffer TODO: Make it configurable!
-	double mSpeedHistoryRx[HISTORY_SIZE]{};
-	double mSpeedHistoryTx[HISTORY_SIZE]{};
+	// History buffer
+	std::vector<double> mSpeedHistoryRx;
+	std::vector<double> mSpeedHistoryTx;
 	double mMaxSpeed{};
 	QString mInterface;                // Current interface
 
@@ -47,6 +49,8 @@ public:
 	~QNetStatsView() override;
 
 	void updateViewOptions();
+	void applyPreferences(const GlobalPreferences &prefs);
+	int historySize() const { return int(mSpeedHistoryRx.size()); }
 	void showStatistics();
 	void showInterfaceHistory();
 
@@ -137,7 +141,8 @@ private slots:
 
 void QNetStatsView::calcMaxSpeed() {
 	mMaxSpeed = 0.0;
-	for (int i = 0; i < HISTORY_SIZE; ++i) {
+	const int count = historySize();
+	for (int i = 0; i < count; ++i) {
 		if (mSpeedHistoryRx[i] > mMaxSpeed)
 			mMaxSpeed = mSpeedHistoryRx[i];
 		if (mSpeedHistoryTx[i] > mMaxSpeed)

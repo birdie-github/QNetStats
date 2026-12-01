@@ -2,6 +2,7 @@
 #include "qnetstatsview.h"
 #include "aboutdialog.h"
 #include "configure.h"
+#include "preferences.h"
 #include "projectinfo.h"
 
 #include <QApplication>
@@ -128,6 +129,7 @@ QNetStats::QNetStats() : QDialog(nullptr, Qt::Window), mConfigure(nullptr) {
 
 QNetStats::~QNetStats() {
 	delete mAboutDialog;
+	delete mPreferences;
 	delete mConfigure;
 	delete mFallbackWindow;
 }
@@ -176,6 +178,8 @@ void QNetStats::setup() {
 	});
 #endif
 	mConfigure = new Configure(nullptr);
+	mPreferences = new Preferences(nullptr);
+	connect(mPreferences, &Preferences::applied, this, &QNetStats::preferencesApply);
 	setupBackupTrayIcon();
 	setupFallbackWindow();
 
@@ -206,6 +210,7 @@ void QNetStats::setupBackupTrayIcon() {
 	mBackupStatisticsMenu = mContextMenu->addMenu(tr("Statistics"));
 	addInterfaceHistoryMenu(mContextMenu);
 	mContextMenu->addAction("Configure Interfaces", this, &QNetStats::showConfigure);
+	mContextMenu->addAction(tr("Preferences"), this, &QNetStats::showPreferences);
 	mContextMenu->addAction(tr("About"), this, &QNetStats::showAbout);
 	mContextMenu->addAction(tr("Quit"), this, []() { QApplication::quit(); });
 	mBackupTrayIcon->setContextMenu(mContextMenu);
@@ -310,6 +315,18 @@ void QNetStats::showConfigure() {
 	mConfigure->show();
 	mConfigure->raise();
 	mConfigure->activateWindow();
+}
+
+void QNetStats::showPreferences() {
+	mPreferences->show();
+	mPreferences->raise();
+	mPreferences->activateWindow();
+}
+
+void QNetStats::preferencesApply() {
+	const GlobalPreferences prefs = mPreferences->preferences();
+	for (auto *view : mViews)
+		view->applyPreferences(prefs);
 }
 
 void QNetStats::showAbout() {
