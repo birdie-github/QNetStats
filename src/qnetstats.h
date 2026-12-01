@@ -64,6 +64,7 @@ private:
 	QAction *mDonationAction = nullptr;
 	QPointer<QDialog> mAboutDialog;
 	TrayIconOrder mTrayIconOrder = TrayIconOrder::Automatic;
+	int mTrayReorderDelayMs = GlobalPreferences::DefaultTrayReorderDelayMs;
 	QTimer *mReorderTimer = nullptr;
 	QList<TrayIconSlot> mLastOrderedIcons;
 	QList<TrayIconSlot> mPendingShowIcons;

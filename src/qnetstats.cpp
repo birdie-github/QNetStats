@@ -84,7 +84,9 @@ void saveColorOverride(QSettings &settings, const char *key,
 }
 
 QNetStats::QNetStats() : QDialog(nullptr, Qt::Window), mConfigure(nullptr) {
-	mTrayIconOrder = GlobalPreferences::load().mTrayIconOrder;
+	const GlobalPreferences prefs = GlobalPreferences::load();
+	mTrayIconOrder = prefs.mTrayIconOrder;
+	mTrayReorderDelayMs = prefs.mTrayReorderDelayMs;
 	// read the current views from config file
 	QSettings settings;
 	QStringList views = settings.value("CurrentViews", QStringList()).toStringList();
@@ -332,6 +334,7 @@ void QNetStats::preferencesApply() {
 	const GlobalPreferences prefs = mPreferences->preferences();
 	const bool orderChanged = prefs.mTrayIconOrder != mTrayIconOrder;
 	mTrayIconOrder = prefs.mTrayIconOrder;
+	mTrayReorderDelayMs = prefs.mTrayReorderDelayMs;
 	for (auto *view : mViews)
 		view->applyPreferences(prefs);
 	if (orderChanged)
@@ -413,18 +416,16 @@ void QNetStats::syncTrayIconOrder(bool force) {
 		mPendingShowIcons.append(slot);
 	}
 
-	constexpr int TrayReorderDelayMs = 100;
 	mLastOrderedIcons = desired.mid(0, keep);
 	if (!mPendingShowIcons.isEmpty()) {
 		if (hidAny)
-			mReorderTimer->start(TrayReorderDelayMs);
+			mReorderTimer->start(mTrayReorderDelayMs);
 		else
 			stepTrayReorder();
 	}
 }
 
 void QNetStats::stepTrayReorder() {
-	constexpr int TrayReorderDelayMs = 100;
 	while (!mPendingShowIcons.isEmpty()) {
 		const TrayIconSlot slot = mPendingShowIcons.takeFirst();
 		if (!slot.view)
@@ -435,7 +436,7 @@ void QNetStats::stepTrayReorder() {
 		slot.view->showRecreatedTrayIcon(slot.isText);
 		mLastOrderedIcons.append(slot);
 		if (!mPendingShowIcons.isEmpty())
-			mReorderTimer->start(TrayReorderDelayMs);
+			mReorderTimer->start(mTrayReorderDelayMs);
 		return;
 	}
 }

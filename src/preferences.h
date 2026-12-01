@@ -24,10 +24,15 @@ struct GlobalPreferences {
 	static constexpr int MinChartFrameRate = 1;
 	static constexpr int MaxChartFrameRate = 240;
 
+	static constexpr int DefaultTrayReorderDelayMs = 100;
+	static constexpr int MinTrayReorderDelayMs = 50;
+	static constexpr int MaxTrayReorderDelayMs = 999;
+
 	int mChartHistorySize = DefaultChartHistorySize;
 	int mChartFrameRate = DefaultChartFrameRate;
 	bool mStartOnLogin = false;
 	TrayIconOrder mTrayIconOrder = TrayIconOrder::Automatic;
+	int mTrayReorderDelayMs = DefaultTrayReorderDelayMs;
 
 	static GlobalPreferences load();
 	static bool isAutoStartEnabled();
@@ -54,6 +59,7 @@ private:
 
 	QCheckBox *mStartOnLogin;
 	QComboBox *mTrayIconOrder;
+	QSpinBox *mTrayReorderDelay;
 	QSpinBox *mChartHistorySize;
 	QSpinBox *mChartFrameRate;
 };

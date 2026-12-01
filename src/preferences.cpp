@@ -87,6 +87,9 @@ GlobalPreferences GlobalPreferences::load() {
 		MinChartFrameRate, MaxChartFrameRate);
 	prefs.mTrayIconOrder = trayOrderFromString(
 		settings.value(QStringLiteral("TrayIconOrder"), QStringLiteral("automatic")).toString());
+	prefs.mTrayReorderDelayMs = std::clamp(
+		settings.value(QStringLiteral("TrayReorderDelayMs"), DefaultTrayReorderDelayMs).toInt(),
+		MinTrayReorderDelayMs, MaxTrayReorderDelayMs);
 	settings.endGroup();
 	prefs.mStartOnLogin = isAutoStartEnabled();
 	return prefs;
@@ -98,6 +101,7 @@ void GlobalPreferences::save() const {
 	settings.setValue(QStringLiteral("ChartHistorySize"), mChartHistorySize);
 	settings.setValue(QStringLiteral("ChartFrameRate"), mChartFrameRate);
 	settings.setValue(QStringLiteral("TrayIconOrder"), trayOrderToString(mTrayIconOrder));
+	settings.setValue(QStringLiteral("TrayReorderDelayMs"), mTrayReorderDelayMs);
 	settings.endGroup();
 }
 
@@ -244,6 +248,15 @@ Preferences::Preferences(QWidget *parent) : QDialog(parent) {
 	mTrayIconOrder->addItem(tr("Grouped by interface"), int(TrayIconOrder::PerInterface));
 	mTrayIconOrder->setToolTip(tr("Controls the relative order of QNetStats tray icons. Non-automatic modes hide and re-register affected icons when an icon is added or reordered; support depends on the system tray panel."));
 	generalForm->addRow(tr("Systray items ordering:"), mTrayIconOrder);
+	mTrayReorderDelay = new QSpinBox(generalGroup);
+	mTrayReorderDelay->setRange(GlobalPreferences::MinTrayReorderDelayMs, GlobalPreferences::MaxTrayReorderDelayMs);
+	mTrayReorderDelay->setSuffix(tr(" ms"));
+	mTrayReorderDelay->setToolTip(tr("Delay between tray icon registrations when custom ordering is enabled (default: 100 ms)."));
+	generalForm->addRow(tr("Ordering delay:"), mTrayReorderDelay);
+	connect(mTrayIconOrder, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) {
+		mTrayReorderDelay->setEnabled(
+			static_cast<TrayIconOrder>(mTrayIconOrder->currentData().toInt()) != TrayIconOrder::Automatic);
+	});
 	layout->addWidget(generalGroup);
 
 	auto *chartGroup = new QGroupBox(tr("Statistics Chart"), this);
@@ -284,6 +297,8 @@ void Preferences::loadFromSystem() {
 	mStartOnLogin->setChecked(prefs.mStartOnLogin);
 	const int orderIndex = mTrayIconOrder->findData(int(prefs.mTrayIconOrder));
 	mTrayIconOrder->setCurrentIndex(orderIndex >= 0 ? orderIndex : 0);
+	mTrayReorderDelay->setValue(prefs.mTrayReorderDelayMs);
+	mTrayReorderDelay->setEnabled(prefs.mTrayIconOrder != TrayIconOrder::Automatic);
 	mChartHistorySize->setValue(prefs.mChartHistorySize);
 	mChartFrameRate->setValue(prefs.mChartFrameRate);
 }
@@ -292,6 +307,7 @@ GlobalPreferences Preferences::preferences() const {
 	GlobalPreferences prefs;
 	prefs.mStartOnLogin = mStartOnLogin->isChecked();
 	prefs.mTrayIconOrder = static_cast<TrayIconOrder>(mTrayIconOrder->currentData().toInt());
+	prefs.mTrayReorderDelayMs = mTrayReorderDelay->value();
 	prefs.mChartHistorySize = mChartHistorySize->value();
 	prefs.mChartFrameRate = mChartFrameRate->value();
 	return prefs;
