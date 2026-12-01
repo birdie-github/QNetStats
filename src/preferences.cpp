@@ -95,18 +95,9 @@ GlobalPreferences GlobalPreferences::load() {
 void GlobalPreferences::save() const {
 	QSettings settings;
 	settings.beginGroup(QStringLiteral("Preferences"));
-	if (mChartHistorySize == DefaultChartHistorySize)
-		settings.remove(QStringLiteral("ChartHistorySize"));
-	else
-		settings.setValue(QStringLiteral("ChartHistorySize"), mChartHistorySize);
-	if (mChartFrameRate == DefaultChartFrameRate)
-		settings.remove(QStringLiteral("ChartFrameRate"));
-	else
-		settings.setValue(QStringLiteral("ChartFrameRate"), mChartFrameRate);
-	if (mTrayIconOrder == TrayIconOrder::Automatic)
-		settings.remove(QStringLiteral("TrayIconOrder"));
-	else
-		settings.setValue(QStringLiteral("TrayIconOrder"), trayOrderToString(mTrayIconOrder));
+	settings.setValue(QStringLiteral("ChartHistorySize"), mChartHistorySize);
+	settings.setValue(QStringLiteral("ChartFrameRate"), mChartFrameRate);
+	settings.setValue(QStringLiteral("TrayIconOrder"), trayOrderToString(mTrayIconOrder));
 	settings.endGroup();
 }
 

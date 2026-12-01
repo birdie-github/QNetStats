@@ -157,10 +157,7 @@ Statistics::Statistics(QNetStatsView *parent, int chartFrameRate)
 	connect(mScopeOs, &QRadioButton::toggled, this, [this](bool osChecked) {
 		QSettings settings;
 		settings.beginGroup(QStringLiteral("Preferences"));
-		if (osChecked)
-			settings.remove(QStringLiteral("StatisticsScopeSession"));
-		else
-			settings.setValue(QStringLiteral("StatisticsScopeSession"), true);
+		settings.setValue(QStringLiteral("StatisticsScopeSession"), !osChecked);
 		settings.endGroup();
 		updateStatistics();
 	});
