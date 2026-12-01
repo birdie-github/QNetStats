@@ -34,7 +34,9 @@ as much space as possible. Both rows use the full icon width and draw their text
 interface digit wherever they overlap. A **Show interface digit** checkbox hides the digit without releasing its
 assignment. An independent **Text shadow** checkbox adds a thin contrasting
 shadow around the traffic text, including when the digit is hidden. The digit stays assigned
-when an interface disconnects, and unavailable rates appear as dashes. Hover for
+when an interface disconnects, and the text tray icon hides until the interface
+comes back up (unless flashing an unacknowledged disconnect warning). Initial
+unavailable rates before two valid samples appear as dashes. Hover for
 the interface name and full rates; click either icon to toggle its statistics
 (on macOS, choose **Statistics** from its menu).
 

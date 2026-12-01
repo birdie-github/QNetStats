@@ -222,6 +222,7 @@ void QNetStatsView::setupTrayIcon() {
 	mCurrentIcon = &mIconIdle;
 	mTrayIcon->setContextMenu(mContextMenu);
 	const bool activityWarning = !mDisconnectedAt.isNull() && !warningUsesTextIcon();
+	const bool textWarning = !mDisconnectedAt.isNull() && warningUsesTextIcon();
 	if (!activityWarning) {
 		mTrayIcon->setToolTip(QString("Monitoring %1").arg(displayName()));
 		mTrayIcon->setIcon(*mCurrentIcon);
@@ -229,7 +230,7 @@ void QNetStatsView::setupTrayIcon() {
 	mTrayIcon->setVisible(activityWarning || (mOptions.mDisplayTrayIcon && mCarrier && mInterfaceExists));
 	mTextTrayIcon->setContextMenu(mContextMenu);
 	updateTextTrayIcon(true);
-	mTextTrayIcon->setVisible(mOptions.mDisplayTextStatistics);
+	mTextTrayIcon->setVisible(textWarning || (mOptions.mDisplayTextStatistics && mCarrier && mInterfaceExists));
 	updateWarningPresentation();
 }
 
@@ -331,6 +332,8 @@ void QNetStatsView::checkMissingInterface() {
 		}
 		if (mDisconnectedAt.isNull() || warningUsesTextIcon())
 			mTrayIcon->setVisible(mCarrier && mOptions.mDisplayTrayIcon);
+		if (mDisconnectedAt.isNull() || !warningUsesTextIcon())
+			mTextTrayIcon->setVisible(mCarrier && mOptions.mDisplayTextStatistics);
 		updateWarningPresentation();
 		if (mOptions.mNotifications)
 			mParent->showInterfaceNotification(QString("Interface %1 reappeared!").arg(displayName()),
@@ -356,6 +359,8 @@ void QNetStatsView::interfaceMissing() {
 							   3000);
 	if (mDisconnectedAt.isNull() || warningUsesTextIcon())
 		mTrayIcon->hide();
+	if (mDisconnectedAt.isNull() || !warningUsesTextIcon())
+		mTextTrayIcon->hide();
 	updateWarningPresentation();
 	disconnect(mTimer, &QTimer::timeout, this, &QNetStatsView::updateStats);
 	connect(mTimer, &QTimer::timeout, this, &QNetStatsView::checkMissingInterface);
@@ -395,20 +400,34 @@ void QNetStatsView::updateStats() {
 									   QSystemTrayIcon::Information,
 									   3000);
 		}
+		bool visibilityChanged = false;
 		if (mTrayIcon->isVisible() && (mDisconnectedAt.isNull() || warningUsesTextIcon())) {
 			mTrayIcon->hide();
-			mParent->checkTrayIconsAvailable();
+			visibilityChanged = true;
 		}
+		if (mTextTrayIcon->isVisible() && (mDisconnectedAt.isNull() || !warningUsesTextIcon())) {
+			mTextTrayIcon->hide();
+			visibilityChanged = true;
+		}
+		if (visibilityChanged)
+			mParent->checkTrayIconsAvailable();
 		updateWarningPresentation();
 		return;
 	}
 	const bool carrierWasDown = !mCarrier;
 	mCarrier = true;
 	clearDisconnectWarning();
+	bool visibilityChanged = false;
 	if (mOptions.mDisplayTrayIcon && !mTrayIcon->isVisible()) {
 		mTrayIcon->show();
-		mParent->checkTrayIconsAvailable();
+		visibilityChanged = true;
 	}
+	if (mOptions.mDisplayTextStatistics && !mTextTrayIcon->isVisible()) {
+		mTextTrayIcon->show();
+		visibilityChanged = true;
+	}
+	if (visibilityChanged)
+		mParent->checkTrayIconsAvailable();
 	if (carrierWasDown)
 		updateWarningPresentation();
 	if (carrierWasDown && mOptions.mNotifications)
