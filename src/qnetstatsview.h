@@ -9,6 +9,7 @@
 #include <QPointer>
 #include <vector>
 #include "configure.h"
+#include "platform/platform.h"
 
 struct GlobalPreferences;
 
@@ -77,9 +78,6 @@ signals:
 private:
 	QNetStats *mParent;
 	InterfaceHistory *mHistory;
-#ifdef Q_OS_LINUX
-	QString mSysDevPath;            // Path to the Linux device.
-#endif
 	bool mInterfaceExists = false;
 	bool mCarrier;                    // Interface carrier is on?
 	QSystemTrayIcon *mTrayIcon;
@@ -117,18 +115,7 @@ private:
 
 	void updateTextTrayIcon(bool force = false);
 	void resetSampling();
-	struct InterfaceSample {
-		bool exists = false;
-		bool carrier = false;
-		bool countersAvailable = false;
-		quint64 identity = 0;
-		unsigned long long bytesRx = 0, bytesTx = 0, packetsRx = 0, packetsTx = 0;
-	};
-	InterfaceSample readInterfaceSample();
-#ifdef Q_OS_LINUX
-	quint64 readInterfaceIdentity() const;
-	bool readInterfaceNumValue(const char *name, unsigned long long &value) const;
-#endif
+	Platform::InterfaceSample readInterfaceSample();
 
 	// set up the view.
 	void setupTrayIcon();

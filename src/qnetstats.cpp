@@ -2,6 +2,7 @@
 #include "qnetstatsview.h"
 #include "aboutdialog.h"
 #include "configure.h"
+#include "platform/platform.h"
 #include "preferences.h"
 #include "projectinfo.h"
 
@@ -24,17 +25,6 @@
 #include <QColor>
 #include <QSet>
 #include <algorithm>
-#ifdef Q_OS_LINUX
-#include <QFileInfo>
-#include <QRegularExpression>
-#include <net/if.h>
-#include <linux/ethtool.h>
-#include <linux/sockios.h>
-#include <sys/ioctl.h>
-#include <sys/socket.h>
-#include <unistd.h>
-#include <cstring>
-#endif
 
 namespace {
 ViewOptions defaultInterfaceOptions(const QString &name) {
@@ -456,53 +446,15 @@ void QNetStats::showAbout() {
 }
 
 QString QNetStats::defaultThemeForInterface(const QString &name) {
-	if (name.startsWith("wlan"))
-		return QStringLiteral("Wireless");
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
-	if (QNetworkInterface::interfaceFromName(name).type() == QNetworkInterface::Wifi)
-		return QStringLiteral("Wireless");
-#endif
-	return QStringLiteral("Classic");
+	return Platform::isWirelessInterface(name) ? QStringLiteral("Wireless") : QStringLiteral("Classic");
 }
 
 QString QNetStats::interfaceDisplayName(const QString &name) {
-#ifdef Q_OS_WIN
-	const auto interface = QNetworkInterface::interfaceFromName(name);
-	const QString friendlyName = interface.humanReadableName();
-	if (!friendlyName.isEmpty())
-		return friendlyName;
-#endif
-	return name;
+	return Platform::interfaceDisplayName(name);
 }
 
 bool QNetStats::interfaceIsIgnored(const QString &name) {
-#ifdef Q_OS_LINUX
-	// Old saved dummyN entries must not return as unavailable interfaces.
-	if (!QFileInfo::exists("/sys/class/net/" + name)) {
-		static const QRegularExpression dummyName(QStringLiteral("^dummy[0-9]+$"));
-		return dummyName.match(name).hasMatch();
-	}
-	// Query the driver, so renamed dummy devices are excluded too and VPN,
-	// bridge and other virtual interfaces remain eligible for monitoring.
-	const QByteArray encoded = name.toLocal8Bit();
-	if (encoded.isEmpty() || encoded.size() >= IFNAMSIZ)
-		return false;
-	const int fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
-	if (fd < 0)
-		return false;
-	struct ifreq request{};
-	std::memcpy(request.ifr_name, encoded.constData(), encoded.size());
-	struct ethtool_drvinfo info{};
-	info.cmd = ETHTOOL_GDRVINFO;
-	request.ifr_data = reinterpret_cast<char *>(&info);
-	const bool ignored = ioctl(fd, SIOCETHTOOL, &request) == 0 &&
-		std::strncmp(info.driver, "dummy", sizeof(info.driver)) == 0;
-	::close(fd);
-	return ignored;
-#else
-	Q_UNUSED(name);
-	return false;
-#endif
+	return Platform::interfaceIsIgnored(name);
 }
 
 void QNetStats::readInterfaceConfig(const QString &ifName, ViewOptions *opts) {

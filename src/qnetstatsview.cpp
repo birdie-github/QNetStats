@@ -1,31 +1,4 @@
 #include <QtGlobal>
-#ifdef Q_OS_WIN
-#include <winsock2.h>
-// MinGW exposes MIB_IF_ROW2 and GetIfEntry2 only with these definitions.
-#include <ws2ipdef.h>
-#include <iphlpapi.h>
-// The Windows COM headers define this common C++ identifier as a macro.
-#ifdef interface
-#undef interface
-#endif
-#include <QUuid>
-#elif defined(Q_OS_MACOS)
-#include <sys/types.h>
-#include <sys/socket.h>
-#include <sys/sysctl.h>
-#include <net/if.h>
-#include <net/route.h>
-#include <net/if_media.h>
-#include <sys/ioctl.h>
-#include <unistd.h>
-#include <cerrno>
-#include <cstring>
-#include <vector>
-#elif defined(Q_OS_LINUX)
-#include <fstream>
-#include <cstdio>
-#include <QFileInfo>
-#endif
 #include <algorithm>
 #include <QApplication>
 #include <QTimer>
@@ -73,79 +46,8 @@ QIcon disconnectIcon(bool warning) {
 }
 }
 
-#ifdef Q_OS_WIN
-namespace {
-bool readWindowsInterface(const QString &name, MIB_IF_ROW2 &row) {
-	row = {};
-	// Qt can return a Windows interface name or fall back to the adapter
-	// GUID. Resolve both to a LUID, avoiding mutable aliases.
-	if (ConvertInterfaceNameToLuidW(reinterpret_cast<const wchar_t *>(name.utf16()),
-								   &row.InterfaceLuid) != NO_ERROR) {
-		const QUuid uuid(name);
-		if (uuid.isNull())
-			return false;
-		GUID guid{};
-		guid.Data1 = uuid.data1;
-		guid.Data2 = uuid.data2;
-		guid.Data3 = uuid.data3;
-		std::copy_n(uuid.data4, 8, guid.Data4);
-		if (ConvertInterfaceGuidToLuid(&guid, &row.InterfaceLuid) != NO_ERROR)
-			return false;
-	}
-	return GetIfEntry2(&row) == NO_ERROR;
-}
-}
-#endif
-
-#ifdef Q_OS_MACOS
-namespace {
-bool readMacInterface(unsigned int index, if_msghdr2 &result) {
-	int mib[] = {CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, static_cast<int>(index)};
-	// Address changes can grow the result between the size query and read.
-	for (int attempt = 0; attempt < 3; ++attempt) {
-		size_t size = 0;
-		if (sysctl(mib, 6, nullptr, &size, nullptr, 0) != 0 || size == 0)
-			return false;
-		std::vector<unsigned char> buffer(size);
-		if (sysctl(mib, 6, buffer.data(), &size, nullptr, 0) != 0) {
-			if (errno == ENOMEM)
-				continue;
-			return false;
-		}
-		if (size > buffer.size())
-			return false;
-		for (size_t offset = 0; size - offset >= 4;) {
-			const unsigned char *message = buffer.data() + offset;
-			unsigned short length = 0;
-			std::memcpy(&length, message, sizeof(length));
-			if (length < 4 || length > size - offset)
-				return false;
-			if (message[2] == RTM_VERSION && message[3] == RTM_IFINFO2) {
-				if (length < sizeof(if_msghdr2))
-					return false;
-				// Routing messages need not be aligned for direct struct access.
-				if_msghdr2 row{};
-				std::memcpy(&row, message, sizeof(row));
-				if (row.ifm_index == index) {
-					result = row;
-					return true;
-				}
-			}
-			offset += length;
-		}
-		return false;
-	}
-	return false;
-}
-}
-#endif
-
 QNetStatsView::QNetStatsView(QNetStats *parent, const QString &interface)
-		: QWidget(parent), mParent(parent)
-#ifdef Q_OS_LINUX
-		, mSysDevPath("/sys/class/net/" + interface + "/")
-#endif
-		{
+		: QWidget(parent), mParent(parent) {
 	mInterface = interface;
 	mCarrier = false;
 
@@ -198,7 +100,7 @@ QNetStatsView::~QNetStatsView() {
 }
 
 void QNetStatsView::setupView() {
-	const InterfaceSample sample = readInterfaceSample();
+	const Platform::InterfaceSample sample = readInterfaceSample();
 	mInterfaceExists = sample.exists;
 	mCarrier = sample.identity != 0 && sample.carrier;
 	if (!sample.exists || sample.identity != 0)
@@ -377,7 +279,7 @@ void QNetStatsView::clearDisconnectWarning() {
 }
 
 void QNetStatsView::checkMissingInterface() {
-	const InterfaceSample sample = readInterfaceSample();
+	const Platform::InterfaceSample sample = readInterfaceSample();
 	mInterfaceExists = sample.exists;
 	if (sample.exists) {
 		mCarrier = sample.identity != 0 && sample.carrier;
@@ -457,7 +359,7 @@ void QNetStatsView::applyPreferences(const GlobalPreferences &prefs) {
 }
 
 void QNetStatsView::updateStats() {
-	const InterfaceSample sample = readInterfaceSample();
+	const Platform::InterfaceSample sample = readInterfaceSample();
 	mInterfaceExists = sample.exists;
 	if (!sample.exists) {
 		interfaceMissing();
@@ -584,95 +486,12 @@ QString QNetStatsView::displayName() const {
 	return mDisplayName.isEmpty() ? mInterface : mDisplayName;
 }
 
-QNetStatsView::InterfaceSample QNetStatsView::readInterfaceSample() {
-	InterfaceSample sample;
-#ifdef Q_OS_WIN
-	MIB_IF_ROW2 row{};
-	if (!readWindowsInterface(mInterface, row))
-		return sample;
-	// One native row supplies existence, identity, link state and all counters.
-	sample.exists = true;
-	// Reuse the alias in this row instead of querying Qt from each tooltip
-	// update and every animated compact-chart label update.
-	mDisplayName = QString::fromWCharArray(row.Alias);
-	sample.identity = row.InterfaceLuid.Value;
-	sample.carrier = row.OperStatus == IfOperStatusUp;
-	sample.bytesRx = row.InOctets;
-	sample.bytesTx = row.OutOctets;
-	sample.packetsRx = row.InUcastPkts + row.InNUcastPkts;
-	sample.packetsTx = row.OutUcastPkts + row.OutNUcastPkts;
-	sample.countersAvailable = true;
-#elif defined(Q_OS_MACOS)
-	const QByteArray encoded = mInterface.toLocal8Bit();
-	const unsigned int index = if_nametoindex(encoded.constData());
-	sample.exists = index != 0;
-	if (!sample.exists)
-		return sample;
-	if_msghdr2 row{};
-	if (!readMacInterface(index, row))
-		return sample; // Query failure is not evidence of a down or missing link.
-	sample.carrier = (row.ifm_flags & IFF_UP) && (row.ifm_flags & IFF_RUNNING);
-	// Physical links can retain up/running flags while disconnected. Virtual
-	// interfaces without media status retain the flags from the native row.
-	if (sample.carrier && !encoded.isEmpty() && encoded.size() < IFNAMSIZ) {
-		const int fd = socket(AF_INET, SOCK_DGRAM, 0);
-		if (fd >= 0) {
-			struct ifmediareq request{};
-			std::memcpy(request.ifm_name, encoded.constData(), encoded.size());
-			if (ioctl(fd, SIOCGIFMEDIA, &request) == 0 && (request.ifm_status & IFM_AVALID))
-				sample.carrier = request.ifm_status & IFM_ACTIVE;
-			::close(fd);
-		}
-	}
-	if (if_nametoindex(encoded.constData()) != index)
-		return sample; // Do not commit a snapshot spanning an interface replacement.
-	sample.identity = row.ifm_index;
-	sample.bytesRx = row.ifm_data.ifi_ibytes;
-	sample.bytesTx = row.ifm_data.ifi_obytes;
-	sample.packetsRx = row.ifm_data.ifi_ipackets;
-	sample.packetsTx = row.ifm_data.ifi_opackets;
-	sample.countersAvailable = true;
-#else
-	sample.exists = QFileInfo(mSysDevPath).isDir();
-	if (!sample.exists)
-		return sample;
-	const quint64 identity = readInterfaceIdentity();
-	if (identity == 0)
-		return sample;
-	FILE *file = fopen((mSysDevPath + "carrier").toLatin1(), "r");
-	if (file) {
-		sample.carrier = fgetc(file) == '1';
-		fclose(file);
-	}
-	if (sample.carrier) {
-		sample.countersAvailable = readInterfaceNumValue("rx_bytes", sample.bytesRx) &&
-			readInterfaceNumValue("tx_bytes", sample.bytesTx) &&
-			readInterfaceNumValue("rx_packets", sample.packetsRx) &&
-			readInterfaceNumValue("tx_packets", sample.packetsTx);
-	}
-	// sysfs counters are separate reads. Preserve the replacement guard around
-	// both link state and counters, including unsuccessful counter reads.
-	if (readInterfaceIdentity() != identity)
-		return sample;
-	sample.identity = identity;
-#endif
+Platform::InterfaceSample QNetStatsView::readInterfaceSample() {
+	const Platform::InterfaceSample sample = Platform::readInterfaceSample(mInterface);
+	if (!sample.displayName.isEmpty())
+		mDisplayName = sample.displayName;
 	return sample;
 }
-
-#ifdef Q_OS_LINUX
-quint64 QNetStatsView::readInterfaceIdentity() const {
-	unsigned int index{};
-	std::ifstream file((mSysDevPath + "ifindex").toLatin1());
-	if (!(file >> index))
-		return 0;
-	return index;
-}
-
-bool QNetStatsView::readInterfaceNumValue(const char *name, unsigned long long &value) const {
-	std::ifstream file((mSysDevPath + "statistics/" + name).toLatin1());
-	return bool(file >> value);
-}
-#endif
 
 void QNetStatsView::resetSampling() {
 	mRatesAvailable = false;

@@ -80,11 +80,20 @@ add_executable(${APP_BINARY}
         src/qnetstats.cpp
         src/qnetstatsview.cpp
         src/main.cpp
+        src/platform/platform.h
         src/preferences.cpp
         src/preferences.h
         src/statistics.cpp
         app.qrc
 )
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_sources(${APP_BINARY} PRIVATE src/platform/linux.cpp)
+elseif(WIN32)
+    target_sources(${APP_BINARY} PRIVATE src/platform/win.cpp)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+    target_sources(${APP_BINARY} PRIVATE src/platform/macos.cpp)
+endif()
 
 if(ENABLE_DONATION_BUTTON)
     target_sources(${APP_BINARY} PRIVATE
