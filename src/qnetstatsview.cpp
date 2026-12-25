@@ -11,6 +11,7 @@
 #include <QPixmap>
 #include <QPolygonF>
 #include "qnetstatsview.h"
+#include "chart.h"
 #include "qnetstats.h"
 #include "icontheme.h"
 #include "preferences.h"
@@ -337,7 +338,7 @@ void QNetStatsView::interfaceMissing() {
 void QNetStatsView::updateViewOptions() {
     QNetStats::readInterfaceConfig(mInterface, &mOptions);
     mTimer->setInterval(mOptions.mUpdateInterval);
-    mStatistics->updateDetailsInterval();
+    mStatistics->applyViewOptions(mOptions);
     if (!mOptions.mFlashOnDisconnect)
         clearDisconnectWarning();
     setupTrayIcon();
@@ -361,8 +362,7 @@ void QNetStatsView::applyPreferences(const GlobalPreferences &prefs) {
         mSpeedHistoryTx = std::move(nextTx);
         mSpeedHistoryPtr = newSize - 1;
         calcMaxSpeed();
-        mStatistics->setChartHistorySource(mSpeedHistoryTx.data(), mSpeedHistoryRx.data(), newSize);
-        emit chartHistoryChanged(true);
+        emit chartHistoryChanged(mSpeedHistoryTx[mSpeedHistoryPtr], mSpeedHistoryRx[mSpeedHistoryPtr], mMaxSpeed, true);
     }
     mStatistics->setChartFrameRate(prefs.mChartFrameRate);
 }
@@ -489,11 +489,40 @@ void QNetStatsView::updateStats() {
     mOsPacketsRx = prx;
     mOsPacketsTx = ptx;
     updateTextTrayIcon();
-    emit chartHistoryChanged(!hadPreviousSample);
+    emit chartHistoryChanged(mSpeedHistoryTx[mSpeedHistoryPtr], mSpeedHistoryRx[mSpeedHistoryPtr], mMaxSpeed, !hadPreviousSample);
 }
 
 QString QNetStatsView::displayName() const {
     return mDisplayName.isEmpty() ? mInterface : mDisplayName;
+}
+
+ChartSnapshot QNetStatsView::chartSnapshot() const {
+    ChartSnapshot snapshot;
+    const int count = historySize();
+    snapshot.upload.reserve(count);
+    snapshot.download.reserve(count);
+    for (int i = 1; i <= count; ++i) {
+        const int index = (mSpeedHistoryPtr + i) % count;
+        snapshot.upload.append(mSpeedHistoryTx[index]);
+        snapshot.download.append(mSpeedHistoryRx[index]);
+    }
+    snapshot.maxSpeed = mMaxSpeed;
+    return snapshot;
+}
+
+QNetStatsView::TrafficSnapshot QNetStatsView::trafficSnapshot(bool osScope) const {
+    TrafficSnapshot stats;
+    stats.bytesRx = osScope ? mOsBytesRx : mSessionBytesRx;
+    stats.bytesTx = osScope ? mOsBytesTx : mSessionBytesTx;
+    stats.packetsRx = osScope ? mOsPacketsRx : mSessionPacketsRx;
+    stats.packetsTx = osScope ? mOsPacketsTx : mSessionPacketsTx;
+    if (!mSpeedHistoryTx.empty()) {
+        stats.uploadBytesPerSec = mSpeedHistoryTx[mSpeedHistoryPtr];
+        stats.downloadBytesPerSec = mSpeedHistoryRx[mSpeedHistoryPtr];
+    }
+    stats.uploadPacketsPerSec = calcSpeed(mDeltaBufferPTx);
+    stats.downloadPacketsPerSec = calcSpeed(mDeltaBufferPRx);
+    return stats;
 }
 
 Platform::InterfaceSample QNetStatsView::readInterfaceSample() {
@@ -516,7 +545,7 @@ void QNetStatsView::resetSampling() {
     mSpeedHistoryTx[mSpeedHistoryPtr] = 0.0;
     calcMaxSpeed();
     updateTextTrayIcon();
-    emit chartHistoryChanged(true);
+    emit chartHistoryChanged(mSpeedHistoryTx[mSpeedHistoryPtr], mSpeedHistoryRx[mSpeedHistoryPtr], mMaxSpeed, true);
 }
 
 void QNetStatsView::showInterfaceHistory() {

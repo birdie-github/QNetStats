@@ -8,6 +8,7 @@
 #include <QSize>
 
 class QNetStatsView;
+struct ViewOptions;
 class QTimer;
 class QShowEvent;
 class QHideEvent;
@@ -24,8 +25,7 @@ class Statistics : public QDialog {
 Q_OBJECT
 public:
     explicit Statistics(QNetStatsView *parent, int chartFrameRate = 30);
-    void updateDetailsInterval();
-    void setChartHistorySource(const double *uploadBuffer, const double *downloadBuffer, int bufferSize);
+    void applyViewOptions(const ViewOptions &options);
     void setChartFrameRate(int fps);
 
 protected:
@@ -76,6 +76,7 @@ private:
     void setCompact(bool compact);
     void showAtCurrentPosition();
     void updateCompactLabels();
+    void updateDetailsInterval();
 
 public slots:
 

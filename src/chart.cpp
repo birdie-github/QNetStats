@@ -9,6 +9,7 @@
 #include <QHideEvent>
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace {
 QPainterPath roundedTrace(const QPolygonF &points) {
@@ -49,11 +50,11 @@ QPainterPath roundedTrace(const QPolygonF &points) {
 }
 }
 
-Chart::Chart(const ViewOptions *interfaceOptions, const double *uploadBuffer, const double *downloadBuffer,
-             const double *maxspeed, const int *ptr, int bufferSize, int frameRate)
-    : QWidget(), mInterfaceOptions(interfaceOptions), mUplBuffer(uploadBuffer),
-      mDldBuffer(downloadBuffer), mMaxSpeed(maxspeed), mPtr(ptr), mBufferSize(bufferSize),
+Chart::Chart(const ViewOptions &options, std::function<ChartSnapshot()> historyProvider, int frameRate)
+    : QWidget(),
+      mHistoryProvider(std::move(historyProvider)),
       mFrameTimer(new QTimer(this)) {
+    setAppearance(options);
     setFrameRate(frameRate);
     mFrameTimer->setTimerType(Qt::PreciseTimer);
     connect(mFrameTimer, &QTimer::timeout, this, [this]() {
@@ -65,11 +66,13 @@ Chart::Chart(const ViewOptions *interfaceOptions, const double *uploadBuffer, co
     snapshotHistory();
 }
 
-void Chart::setHistorySource(const double *uploadBuffer, const double *downloadBuffer, int bufferSize) {
-    mUplBuffer = uploadBuffer;
-    mDldBuffer = downloadBuffer;
-    mBufferSize = bufferSize;
-    snapshotHistory();
+void Chart::setAppearance(const ViewOptions &options) {
+    mUploadColor = QColor(options.mChartUplColor);
+    mDownloadColor = QColor(options.mChartDldColor);
+    mBackgroundColor = QColor(options.mChartBgColor);
+    mTransparentBackground = options.mChartTransparentBackground;
+    mUpdateIntervalMs = options.mUpdateInterval;
+    update();
 }
 
 void Chart::setFrameRate(int fps) {
@@ -90,21 +93,19 @@ void Chart::snapshotHistory() {
     mFrameTimer->stop();
     mAnimationClock.invalidate();
     mScrollStart = 0.0;
+    const ChartSnapshot snapshot = mHistoryProvider ? mHistoryProvider() : ChartSnapshot{};
+    mUpload = snapshot.upload;
+    mDownload = snapshot.download;
+    mBufferSize = int(std::min(mUpload.size(), mDownload.size()));
+    mUpload.resize(mBufferSize);
+    mDownload.resize(mBufferSize);
     mNewestSample = mBufferSize > 0 ? quint64(mBufferSize - 1) : 0;
-    mUpload.clear();
-    mDownload.clear();
-    // Copy the circular history in chronological order, oldest to newest.
-    for (int i = 1; i <= mBufferSize; ++i) {
-        const int index = (*mPtr + i) % mBufferSize;
-        mUpload.append(mUplBuffer[index]);
-        mDownload.append(mDldBuffer[index]);
-    }
-    mScaleStart = mScaleTarget = *mMaxSpeed;
+    mScaleStart = mScaleTarget = snapshot.maxSpeed;
     emit maximumSpeedChanged(mScaleTarget);
     update();
 }
 
-void Chart::sampleUpdated(bool reset) {
+void Chart::sampleUpdated(double uploadSpeed, double downloadSpeed, double maxSpeed, bool reset) {
     if (!isVisible() || window()->isMinimized())
         return; // showEvent takes a fresh snapshot instead of replaying hidden samples.
     if (reset || mUpload.size() < mBufferSize) {
@@ -116,18 +117,18 @@ void Chart::sampleUpdated(bool reset) {
     // previous transition finishes. Appending adds one interval of delay.
     const double remaining = mScrollStart * (1.0 - animationProgress());
     mScaleStart = displayedMaximumSpeed();
-    mScaleTarget = *mMaxSpeed;
+    mScaleTarget = maxSpeed;
     mScrollStart = remaining + 1.0;
     ++mNewestSample;
-    mUpload.append(mUplBuffer[*mPtr]);
-    mDownload.append(mDldBuffer[*mPtr]);
+    mUpload.append(uploadSpeed);
+    mDownload.append(downloadSpeed);
     const int retained = mBufferSize + int(std::ceil(mScrollStart));
     if (mUpload.size() > retained) {
         const int excess = mUpload.size() - retained;
         mUpload.remove(0, excess);
         mDownload.remove(0, excess);
     }
-    mAnimationDuration = std::max(1, mInterfaceOptions->mUpdateInterval);
+    mAnimationDuration = std::max(1, mUpdateIntervalMs);
     mAnimationClock.start();
     if (!mFrameTimer->isActive())
         mFrameTimer->start();
@@ -147,8 +148,8 @@ void Chart::hideEvent(QHideEvent *event) {
 void Chart::paintEvent(QPaintEvent *event) {
     Q_UNUSED(event);
     QPainter paint(this);
-    paint.setBackground(QColor(mInterfaceOptions->mChartBgColor));
-    paint.setBackgroundMode(mInterfaceOptions->mChartTransparentBackground ? Qt::TransparentMode : Qt::OpaqueMode);
+    paint.setBackground(mBackgroundColor);
+    paint.setBackgroundMode(mTransparentBackground ? Qt::TransparentMode : Qt::OpaqueMode);
     QBrush brush(QColor(0x33, 0x33, 0x33), Qt::BrushStyle::CrossPattern);
     paint.fillRect(0, 0, width(), height(), brush);
 
@@ -178,12 +179,12 @@ void Chart::paintEvent(QPaintEvent *event) {
     paint.setClipRect(rect());
     paint.setRenderHint(QPainter::Antialiasing, false);
     paint.scale(1.0 / ratio, 1.0 / ratio);
-    QPen pen(QColor(mInterfaceOptions->mChartDldColor));
+    QPen pen(mDownloadColor);
     pen.setWidth(1);
     pen.setCosmetic(true);
     paint.setPen(pen);
     paint.drawPath(roundedTrace(download));
-    pen.setColor(QColor(mInterfaceOptions->mChartUplColor));
+    pen.setColor(mUploadColor);
     paint.setPen(pen);
     paint.drawPath(roundedTrace(upload));
 }

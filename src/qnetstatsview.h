@@ -11,6 +11,7 @@
 #include "configure.h"
 #include "platform/platform.h"
 
+struct ChartSnapshot;
 struct GlobalPreferences;
 
 class QNetStats;
@@ -25,9 +26,48 @@ class QNetStatsView : public QObject {
 Q_OBJECT
 
 public:
-    enum BUFFER_SIZES {
-        SPEED_BUFFER_SIZE = 10    // Rolling window size used for speed calculations
+    struct TrafficSnapshot {
+        unsigned long long bytesRx = 0;
+        unsigned long long bytesTx = 0;
+        unsigned long long packetsRx = 0;
+        unsigned long long packetsTx = 0;
+        double uploadBytesPerSec = 0.0;
+        double downloadBytesPerSec = 0.0;
+        double uploadPacketsPerSec = 0.0;
+        double downloadPacketsPerSec = 0.0;
     };
+
+    QNetStatsView(QNetStats *parent, const QString &interface);
+    ~QNetStatsView() override;
+
+    void updateViewOptions();
+    void applyPreferences(const GlobalPreferences &prefs);
+    void showStatistics();
+    void showInterfaceHistory();
+
+    QString interfaceName() const { return mInterface; }
+    QString displayName() const;
+
+    /// The current update interval in milliseconds
+    inline int updateInterval() const;
+
+    const ViewOptions &viewOptions() const { return mOptions; }
+    ChartSnapshot chartSnapshot() const;
+    TrafficSnapshot trafficSnapshot(bool osScope) const;
+
+    bool trayIconVisible() const { return mActivityIconDesired || mTextIconDesired; }
+    QSystemTrayIcon *visibleTrayIcon() const;
+    bool shouldShowActivityIcon() const { return mActivityIconDesired; }
+    bool shouldShowTextIcon() const { return mTextIconDesired; }
+    bool isTrayIconShown(bool isText) const;
+    void hideAndDestroyTrayIcon(bool isText);
+    void showRecreatedTrayIcon(bool isText);
+
+signals:
+    void chartHistoryChanged(double uploadSpeed, double downloadSpeed, double maxSpeed, bool reset);
+
+private:
+    static constexpr int SPEED_BUFFER_SIZE = 10;    // Rolling window size used for speed calculations
 
     // Latest OS-lifetime byte and packet counters
     unsigned long long mOsBytesRx{}, mOsBytesTx{}, mOsPacketsRx{}, mOsPacketsTx{};
@@ -46,37 +86,8 @@ public:
     double mMaxSpeed{};
     QString mInterface;                // Current interface
 
-    QNetStatsView(QNetStats *parent, const QString &interface);
-    ~QNetStatsView() override;
-
-    void updateViewOptions();
-    void applyPreferences(const GlobalPreferences &prefs);
     int historySize() const { return int(mSpeedHistoryRx.size()); }
-    void showStatistics();
-    void showInterfaceHistory();
-
-    QString displayName() const;
-
-    /// The current update interval in milliseconds
-    inline int updateInterval() const;
-
-    const ViewOptions *getViewOptions() const { return &mOptions; }
-
-    // Calculate a rate from traffic deltas and their measured durations.
     inline double calcSpeed(const double *buffer) const;
-
-    bool trayIconVisible() const { return mActivityIconDesired || mTextIconDesired; }
-    QSystemTrayIcon *visibleTrayIcon() const;
-    bool shouldShowActivityIcon() const { return mActivityIconDesired; }
-    bool shouldShowTextIcon() const { return mTextIconDesired; }
-    bool isTrayIconShown(bool isText) const;
-    void hideAndDestroyTrayIcon(bool isText);
-    void showRecreatedTrayIcon(bool isText);
-
-signals:
-    void chartHistoryChanged(bool reset);
-
-private:
     QNetStats *mParent;
     InterfaceHistory *mHistory;
     bool mInterfaceExists = false;

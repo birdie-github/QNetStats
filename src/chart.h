@@ -1,9 +1,11 @@
 #ifndef CHART_H
 #define CHART_H
 
-#include <QWidget>
-#include <QVector>
+#include <QColor>
 #include <QElapsedTimer>
+#include <QVector>
+#include <QWidget>
+#include <functional>
 #include "configure.h"
 
 class QPaintEvent;
@@ -11,14 +13,19 @@ class QShowEvent;
 class QHideEvent;
 class QTimer;
 
+struct ChartSnapshot {
+    QVector<double> upload;
+    QVector<double> download;
+    double maxSpeed = 0.0;
+};
+
 class Chart : public QWidget {
 Q_OBJECT
 public:
-    Chart(const ViewOptions *interfaceOptions, const double *uploadBuffer, const double *downloadBuffer,
-          const double *maxspeed, const int *ptr, int bufferSize, int frameRate = 30);
-    void setHistorySource(const double *uploadBuffer, const double *downloadBuffer, int bufferSize);
+    Chart(const ViewOptions &options, std::function<ChartSnapshot()> historyProvider, int frameRate = 30);
+    void setAppearance(const ViewOptions &options);
     void setFrameRate(int fps);
-    void sampleUpdated(bool reset);
+    void sampleUpdated(double uploadSpeed, double downloadSpeed, double maxSpeed, bool reset);
     double displayedMaximumSpeed() const;
 
 signals:
@@ -30,12 +37,13 @@ protected:
     void hideEvent(QHideEvent *event) override;
 
 private:
-    const ViewOptions *mInterfaceOptions;
-    const double *mUplBuffer;
-    const double *mDldBuffer;
-    const double *mMaxSpeed;
-    const int *mPtr;
-    int mBufferSize;
+    std::function<ChartSnapshot()> mHistoryProvider;
+    QColor mUploadColor;
+    QColor mDownloadColor;
+    QColor mBackgroundColor;
+    bool mTransparentBackground = false;
+    int mUpdateIntervalMs = ViewOptions::DefaultUpdateInterval;
+    int mBufferSize = 0;
     quint64 mNewestSample = 0;
     QVector<double> mUpload, mDownload;
     QTimer *mFrameTimer;

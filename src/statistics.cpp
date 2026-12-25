@@ -136,9 +136,7 @@ Statistics::Statistics(QNetStatsView *parent, int chartFrameRate)
     setupDialogUi();
     this->setWindowTitle(tr("Monitoring Interface %1 - %2").arg(parent->displayName(), QString::fromUtf8(ProjectInfo::Name)));
 
-    auto *chart = new Chart(parent->getViewOptions(), parent->mSpeedHistoryTx.data(), parent->mSpeedHistoryRx.data(),
-                            &parent->mMaxSpeed,
-                            &parent->mSpeedHistoryPtr, parent->historySize(), chartFrameRate);
+    auto *chart = new Chart(parent->viewOptions(), [parent]() { return parent->chartSnapshot(); }, chartFrameRate);
     mChart->addWidget(chart);
     mChartWidget = chart;
     chart->installEventFilter(this);
@@ -324,30 +322,26 @@ void Statistics::updateStatistics() {
     if (mCompact)
         updateCompactLabels();
 
-    const bool osScope = mScopeOs->isChecked();
-    const auto rxBytes = osScope ? mParent->mOsBytesRx : mParent->mSessionBytesRx;
-    const auto txBytes = osScope ? mParent->mOsBytesTx : mParent->mSessionBytesTx;
-    const auto rxPkts = osScope ? mParent->mOsPacketsRx : mParent->mSessionPacketsRx;
-    const auto txPkts = osScope ? mParent->mOsPacketsTx : mParent->mSessionPacketsTx;
+    const auto stats = mParent->trafficSnapshot(mScopeOs->isChecked());
 
     const auto loc = locale();
-    const auto rxData = splitFormattedSize(loc.formattedDataSize(clampToInt64(rxBytes)));
-    const auto txData = splitFormattedSize(loc.formattedDataSize(clampToInt64(txBytes)));
+    const auto rxData = splitFormattedSize(loc.formattedDataSize(clampToInt64(stats.bytesRx)));
+    const auto txData = splitFormattedSize(loc.formattedDataSize(clampToInt64(stats.bytesTx)));
     const auto upData = splitFormattedSize(
-        loc.formattedDataSize(clampToInt64(mParent->mSpeedHistoryTx[mParent->mSpeedHistoryPtr])),
+        loc.formattedDataSize(clampToInt64(stats.uploadBytesPerSec)),
         QStringLiteral("/s"));
     const auto downData = splitFormattedSize(
-        loc.formattedDataSize(clampToInt64(mParent->mSpeedHistoryRx[mParent->mSpeedHistoryPtr])),
+        loc.formattedDataSize(clampToInt64(stats.downloadBytesPerSec)),
         QStringLiteral("/s"));
 
     setTablePair(0, 1, rxData.first, rxData.second);
-    setTablePair(0, 4, loc.toString(static_cast<qulonglong>(rxPkts)), tr("pkts"));
+    setTablePair(0, 4, loc.toString(static_cast<qulonglong>(stats.packetsRx)), tr("pkts"));
     setTablePair(1, 1, txData.first, txData.second);
-    setTablePair(1, 4, loc.toString(static_cast<qulonglong>(txPkts)), tr("pkts"));
+    setTablePair(1, 4, loc.toString(static_cast<qulonglong>(stats.packetsTx)), tr("pkts"));
     setTablePair(2, 1, upData.first, upData.second);
-    setTablePair(2, 4, loc.toString(mParent->calcSpeed(mParent->mDeltaBufferPTx), 'f', 1), tr("pkts/s"));
+    setTablePair(2, 4, loc.toString(stats.uploadPacketsPerSec, 'f', 1), tr("pkts/s"));
     setTablePair(3, 1, downData.first, downData.second);
-    setTablePair(3, 4, loc.toString(mParent->calcSpeed(mParent->mDeltaBufferPRx), 'f', 1), tr("pkts/s"));
+    setTablePair(3, 4, loc.toString(stats.downloadPacketsPerSec, 'f', 1), tr("pkts/s"));
 }
 
 void Statistics::updateInterfaceDetails() {
@@ -360,7 +354,7 @@ void Statistics::updateInterfaceDetails() {
         }
     }
     // Reopening the window or applying options also respects the last refresh.
-    const auto interface = QNetworkInterface::interfaceFromName(mParent->mInterface);
+    const auto interface = QNetworkInterface::interfaceFromName(mParent->interfaceName());
     mDetailsClock.start();
     mDetailsTimer->start(interval);
     setWindowTitle(tr("Monitoring Interface %1 - %2").arg(mParent->displayName(), QString::fromUtf8(ProjectInfo::Name)));
@@ -419,13 +413,14 @@ void Statistics::updateTabSize(int tabIndex) {
     mTabWidget->updateGeometry();
 }
 
+void Statistics::applyViewOptions(const ViewOptions &options) {
+    mChartWidget->setAppearance(options);
+    updateDetailsInterval();
+}
+
 void Statistics::updateDetailsInterval() {
     if (isVisible())
         updateInterfaceDetails();
-}
-
-void Statistics::setChartHistorySource(const double *uploadBuffer, const double *downloadBuffer, int bufferSize) {
-    mChartWidget->setHistorySource(uploadBuffer, downloadBuffer, bufferSize);
 }
 
 void Statistics::setChartFrameRate(int fps) {
