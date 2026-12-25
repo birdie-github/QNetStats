@@ -73,7 +73,7 @@ void saveColorOverride(QSettings &settings, const char *key,
 }
 }
 
-QNetStats::QNetStats() : QDialog(nullptr, Qt::Window), mConfigure(nullptr) {
+QNetStats::QNetStats(QObject *parent) : QObject(parent) {
 	const GlobalPreferences prefs = GlobalPreferences::load();
 	mTrayIconOrder = prefs.mTrayIconOrder;
 	mTrayReorderDelayMs = prefs.mTrayReorderDelayMs;
@@ -121,6 +121,13 @@ QNetStats::QNetStats() : QDialog(nullptr, Qt::Window), mConfigure(nullptr) {
 }
 
 QNetStats::~QNetStats() {
+	const TrayIconMap views = mViews;
+	mViews.clear();
+	for (QNetStatsView *view : views)
+		delete view;
+	if (mBackupTrayIcon)
+		mBackupTrayIcon->setContextMenu(nullptr);
+	delete mBackupContextMenu;
 	delete mAboutDialog;
 	delete mPreferences;
 	delete mConfigure;
@@ -196,14 +203,14 @@ void QNetStats::setupBackupTrayIcon() {
 	mBackupTrayIcon = new QSystemTrayIcon(
 		QIcon(QString::fromUtf8(ProjectInfo::EmbeddedIconsPath) + QStringLiteral("/interface_missing.png")), this);
 	mBackupTrayIcon->setToolTip(tr("%1 — Configure Interfaces").arg(QString::fromUtf8(ProjectInfo::Name)));
-	auto *mContextMenu = new QMenu(this);
-	mBackupStatisticsMenu = mContextMenu->addMenu(tr("Statistics"));
-	addInterfaceHistoryMenu(mContextMenu);
-	mContextMenu->addAction(tr("Configure Interfaces"), this, [this]() { showConfigure(); });
-	mContextMenu->addAction(tr("Preferences"), this, &QNetStats::showPreferences);
-	mContextMenu->addAction(tr("About"), this, &QNetStats::showAbout);
-	mContextMenu->addAction(tr("Quit"), this, []() { QApplication::quit(); });
-	mBackupTrayIcon->setContextMenu(mContextMenu);
+	mBackupContextMenu = new QMenu;
+	mBackupStatisticsMenu = mBackupContextMenu->addMenu(tr("Statistics"));
+	addInterfaceHistoryMenu(mBackupContextMenu);
+	mBackupContextMenu->addAction(tr("Configure Interfaces"), this, [this]() { showConfigure(); });
+	mBackupContextMenu->addAction(tr("Preferences"), this, &QNetStats::showPreferences);
+	mBackupContextMenu->addAction(tr("About"), this, &QNetStats::showAbout);
+	mBackupContextMenu->addAction(tr("Quit"), this, []() { QApplication::quit(); });
+	mBackupTrayIcon->setContextMenu(mBackupContextMenu);
 
 #ifndef Q_OS_MACOS
 	connect(mBackupTrayIcon, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason reason) {

@@ -5,20 +5,22 @@
 #include "preferences.h"
 #include <QHash>
 #include <QList>
+#include <QObject>
 #include <QPointer>
 #include <QSystemTrayIcon>
 
 class QNetStatsView;
+class QDialog;
 class QListWidget;
 class QPushButton;
 class QMenu;
 class QAction;
 class QTimer;
 
-class QNetStats : public QDialog {
+class QNetStats : public QObject {
 Q_OBJECT
 public:
-	QNetStats();
+	explicit QNetStats(QObject *parent = nullptr);
 	~QNetStats() override;
 
 	static QString interfaceDisplayName(const QString &name);
@@ -53,14 +55,15 @@ private:
 	};
 
 	typedef QHash<QString, QNetStatsView *> TrayIconMap;
-	QSystemTrayIcon *mBackupTrayIcon;
-	QMenu *mBackupStatisticsMenu;
+	QSystemTrayIcon *mBackupTrayIcon = nullptr;
+	QMenu *mBackupContextMenu = nullptr;
+	QMenu *mBackupStatisticsMenu = nullptr;
 	TrayIconMap mViews;
-	Configure *mConfigure;
+	Configure *mConfigure = nullptr;
 	Preferences *mPreferences = nullptr;
-	QDialog *mFallbackWindow;
-	QListWidget *mFallbackInterfaces;
-	QPushButton *mFallbackStatistics;
+	QDialog *mFallbackWindow = nullptr;
+	QListWidget *mFallbackInterfaces = nullptr;
+	QPushButton *mFallbackStatistics = nullptr;
 	QAction *mDonationAction = nullptr;
 	QPointer<QDialog> mAboutDialog;
 	TrayIconOrder mTrayIconOrder = TrayIconOrder::Automatic;

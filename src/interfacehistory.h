@@ -7,11 +7,10 @@
 #include <deque>
 
 class QDialog;
-class QWidget;
 
 class InterfaceHistory final : public QAbstractListModel {
 public:
-    explicit InterfaceHistory(QWidget *parent);
+    explicit InterfaceHistory(QObject *parent);
     ~InterfaceHistory() override;
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;

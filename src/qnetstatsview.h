@@ -2,7 +2,7 @@
 #define QNETSTATSVIEW_H
 
 #include <QSystemTrayIcon>
-#include <QWidget>
+#include <QObject>
 #include <QIcon>
 #include <QElapsedTimer>
 #include <QDateTime>
@@ -21,7 +21,7 @@ class QTimer;
 class QAction;
 class QMessageBox;
 
-class QNetStatsView : public QWidget {
+class QNetStatsView : public QObject {
 Q_OBJECT
 
 public:

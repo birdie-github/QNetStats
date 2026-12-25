@@ -47,7 +47,7 @@ QIcon disconnectIcon(bool warning) {
 }
 
 QNetStatsView::QNetStatsView(QNetStats *parent, const QString &interface)
-		: QWidget(parent), mParent(parent) {
+		: QObject(parent), mParent(parent) {
 	mInterface = interface;
 	mCarrier = false;
 
@@ -60,7 +60,7 @@ QNetStatsView::QNetStatsView(QNetStats *parent, const QString &interface)
 	mTimer = new QTimer(this);
 	mTrayIcon = new QSystemTrayIcon(this);
 	mTextTrayIcon = new QSystemTrayIcon(this);
-	mContextMenu = new QMenu(this);
+	mContextMenu = new QMenu;
 	mWarningTimer = new QTimer(this);
 	mWarningTimer->setSingleShot(true);
 	mWarningTimer->setTimerType(Qt::PreciseTimer);
@@ -92,6 +92,11 @@ QNetStatsView::QNetStatsView(QNetStats *parent, const QString &interface)
 }
 
 QNetStatsView::~QNetStatsView() {
+	if (mTrayIcon)
+		mTrayIcon->setContextMenu(nullptr);
+	if (mTextTrayIcon)
+		mTextTrayIcon->setContextMenu(nullptr);
+	delete mContextMenu;
 	delete mStatistics;
 	if (mWarningDialog) {
 		mWarningDialog->disconnect(this);

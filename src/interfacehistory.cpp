@@ -9,7 +9,7 @@
 #include <QScrollBar>
 #include <QVBoxLayout>
 
-InterfaceHistory::InterfaceHistory(QWidget *parent) : QAbstractListModel(parent) {}
+InterfaceHistory::InterfaceHistory(QObject *parent) : QAbstractListModel(parent) {}
 
 InterfaceHistory::~InterfaceHistory() {
     delete mDialog;
