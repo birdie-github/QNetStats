@@ -140,7 +140,6 @@ Statistics::Statistics(QNetStatsView *parent, int chartFrameRate)
     mChart->addWidget(chart);
     mChartWidget = chart;
     chart->installEventFilter(this);
-    chart->setToolTip(tr("Double-click for compact chart mode"));
 
     mInterfaceLabel = new QLabel(parent->displayName(), chart);
     mInterfaceLabel->setFont(font());
@@ -193,23 +192,29 @@ void Statistics::setupDialogUi() {
     else if (scaleFont.pixelSize() > 0)
         scaleFont.setPixelSize(qMax(8, qRound(scaleFont.pixelSize() * 0.85)));
 
-    mMaxSpeed = new QLabel(tr("? KB/s"), mNormalContent);
+    auto *axisColumn = new QWidget(mNormalContent);
+    axisColumn->setToolTip(tr("Double-click the chart for compact mode"));
+    auto *axisLayout = new QVBoxLayout(axisColumn);
+    axisLayout->setContentsMargins(0, 0, 0, 0);
+
+    mMaxSpeed = new QLabel(tr("? KB/s"), axisColumn);
     mMaxSpeed->setFont(scaleFont);
     mMaxSpeed->setAlignment(Qt::AlignRight | Qt::AlignTrailing | Qt::AlignVCenter);
-    chartGrid->addWidget(mMaxSpeed, 0, 0);
-    chartGrid->setRowStretch(1, 1);
+    axisLayout->addWidget(mMaxSpeed);
+    axisLayout->addStretch(1);
 
-    auto *minSpeed = new QLabel(tr("0 KB/s"), mNormalContent);
+    auto *minSpeed = new QLabel(tr("0 KB/s"), axisColumn);
     minSpeed->setFont(scaleFont);
     minSpeed->setAlignment(Qt::AlignRight | Qt::AlignTrailing | Qt::AlignVCenter);
-    chartGrid->addWidget(minSpeed, 2, 0);
+    axisLayout->addWidget(minSpeed);
+    chartGrid->addWidget(axisColumn, 0, 0);
 
     auto *chartHolder = new QWidget(mNormalContent);
     chartHolder->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     mChart = new QHBoxLayout(chartHolder);
     mChart->setContentsMargins(0, 0, 0, 0);
     mChart->setSpacing(0);
-    chartGrid->addWidget(chartHolder, 0, 1, 3, 1);
+    chartGrid->addWidget(chartHolder, 0, 1);
     chartGrid->setColumnStretch(1, 1);
     normalLayout->addLayout(chartGrid, 1);
 
@@ -393,6 +398,8 @@ void Statistics::updateCompactLabels() {
     const QSize nameSize = mInterfaceLabel->sizeHint();
     mInterfaceLabel->resize(qMin(nameSize.width(), nameWidth), nameSize.height());
     mInterfaceLabel->move(qMax(6, mChartWidget->width() - mInterfaceLabel->width() - 6), 4);
+    if (mCompact)
+        mChartWidget->setOverlayTopInset(4 + qMax(speedSize.height(), nameSize.height()) + 4);
 }
 
 void Statistics::updateTabSize(int tabIndex) {
@@ -502,6 +509,7 @@ void Statistics::setCompact(bool compact) {
     mHiddenState = Qt::WindowNoState;
     mDragPending = false;
     mManualDrag = false;
+    mChartWidget->clearHover();
     if (compact) {
         if (wayland) {
             mNormalSize = size();
@@ -528,9 +536,9 @@ void Statistics::setCompact(bool compact) {
             resize(chartSize);
         else
             setGeometry(chartGeometry);
-        mChartWidget->setToolTip(tr("Drag to move; double-click or press Escape to restore"));
     } else {
         mCompact = false;
+        mChartWidget->setOverlayTopInset(0);
         mInterfaceLabel->hide();
         mCompactMaxSpeedLabel->hide();
         mRootLayout->removeWidget(mChartWidget);
@@ -544,7 +552,6 @@ void Statistics::setCompact(bool compact) {
         } else {
             restoreGeometry(mNormalGeometry);
         }
-        mChartWidget->setToolTip(tr("Double-click for compact chart mode"));
     }
     // Changing window flags hides the dialog, and reparenting hides the chart.
     mChartWidget->show();
@@ -585,6 +592,7 @@ bool Statistics::eventFilter(QObject *object, QEvent *event) {
             const bool wayland = isWayland();
             mDragPending = true;
             mManualDrag = false;
+            mChartWidget->clearHover();
             mDragStart = wayland ? mouseLocalPosition(mouse) : mouseGlobalPosition(mouse);
             mDragWindowStart = wayland ? QPoint() : pos();
             return true;

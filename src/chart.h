@@ -3,12 +3,15 @@
 
 #include <QColor>
 #include <QElapsedTimer>
+#include <QPoint>
 #include <QVector>
 #include <QWidget>
 #include <functional>
 #include "configure.h"
 #include "preferences.h"
 
+class QEvent;
+class QMouseEvent;
 class QPaintEvent;
 class QShowEvent;
 class QHideEvent;
@@ -27,6 +30,8 @@ public:
           int frameRate = GlobalPreferences::DefaultChartFrameRate);
     void setAppearance(const ViewOptions &options);
     void setFrameRate(int fps);
+    void setOverlayTopInset(int pixels);
+    void clearHover();
     void sampleUpdated(double uploadSpeed, double downloadSpeed, double maxSpeed, bool reset);
     double displayedMaximumSpeed() const;
 
@@ -37,6 +42,9 @@ protected:
     void paintEvent(QPaintEvent *event) override;
     void showEvent(QShowEvent *event) override;
     void hideEvent(QHideEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void leaveEvent(QEvent *event) override;
 
 private:
     std::function<ChartSnapshot()> mHistoryProvider;
@@ -53,6 +61,9 @@ private:
     double mScrollStart = 0.0;
     double mScaleStart = 0.0, mScaleTarget = 0.0;
     int mAnimationDuration = 1;
+    bool mHoverActive = false;
+    QPoint mHoverPos;
+    int mOverlayTopInset = 0;
 
     double animationProgress() const;
     void snapshotHistory();
