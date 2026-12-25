@@ -8,15 +8,15 @@
 // No URL or settings are owned here; QPushButton provides keyboard and accessibility behavior.
 class DonateButton final : public QPushButton {
 public:
-	explicit DonateButton(QWidget *parent = nullptr);
-	QSize sizeHint() const override;
-	QSize minimumSizeHint() const override { return sizeHint(); }
+    explicit DonateButton(QWidget *parent = nullptr);
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override { return sizeHint(); }
 
 protected:
-	void paintEvent(QPaintEvent *event) override;
+    void paintEvent(QPaintEvent *event) override;
 
 private:
-	QPixmap mLogo;
+    QPixmap mLogo;
 };
 
 #endif

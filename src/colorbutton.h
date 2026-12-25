@@ -6,13 +6,13 @@
 
 class ColorButton : public QPushButton {
 public:
-	explicit ColorButton(QWidget *parent = nullptr);
+    explicit ColorButton(QWidget *parent = nullptr);
 
-	QColor color() const { return mColor; }
-	void setColor(const QColor &color);
+    QColor color() const { return mColor; }
+    void setColor(const QColor &color);
 
 private:
-	QColor mColor;
+    QColor mColor;
 };
 
 #endif

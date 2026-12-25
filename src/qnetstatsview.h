@@ -25,141 +25,141 @@ class QNetStatsView : public QObject {
 Q_OBJECT
 
 public:
-	enum BUFFER_SIZES {
-		SPEED_BUFFER_SIZE = 10    // Tamanho do buffer usado para calcular a velocidade
-	};
+    enum BUFFER_SIZES {
+        SPEED_BUFFER_SIZE = 10    // Rolling window size used for speed calculations
+    };
 
-	//	Rx e Tx to bytes and packets
-	unsigned long long mBRx{}, mBTx{}, mPRx{}, mPTx{};
-	// Statistics
-	unsigned long long mTotalBytesRx{}, mTotalBytesTx{}, mTotalPktRx{}, mTotalPktTx{};
-	// Traffic deltas for the rolling speed window
-	double mDeltaBufferRx[SPEED_BUFFER_SIZE]{}, mDeltaBufferTx[SPEED_BUFFER_SIZE]{};
-	double mDeltaBufferPRx[SPEED_BUFFER_SIZE]{}, mDeltaBufferPTx[SPEED_BUFFER_SIZE]{};
-	// pointer to current traffic delta buffer position
-	int mDeltaBufferPtr{};
-	int mSpeedHistoryPtr{};
+    // Latest OS-lifetime byte and packet counters
+    unsigned long long mOsBytesRx{}, mOsBytesTx{}, mOsPacketsRx{}, mOsPacketsTx{};
+    // Traffic accumulated since application started
+    unsigned long long mSessionBytesRx{}, mSessionBytesTx{}, mSessionPacketsRx{}, mSessionPacketsTx{};
+    // Traffic deltas for the rolling speed window
+    double mDeltaBufferRx[SPEED_BUFFER_SIZE]{}, mDeltaBufferTx[SPEED_BUFFER_SIZE]{};
+    double mDeltaBufferPRx[SPEED_BUFFER_SIZE]{}, mDeltaBufferPTx[SPEED_BUFFER_SIZE]{};
+    // pointer to current traffic delta buffer position
+    int mDeltaBufferPtr{};
+    int mSpeedHistoryPtr{};
 
-	// History buffer
-	std::vector<double> mSpeedHistoryRx;
-	std::vector<double> mSpeedHistoryTx;
-	double mMaxSpeed{};
-	QString mInterface;                // Current interface
+    // History buffer
+    std::vector<double> mSpeedHistoryRx;
+    std::vector<double> mSpeedHistoryTx;
+    double mMaxSpeed{};
+    QString mInterface;                // Current interface
 
-	QNetStatsView(QNetStats *parent, const QString &interface);
-	~QNetStatsView() override;
+    QNetStatsView(QNetStats *parent, const QString &interface);
+    ~QNetStatsView() override;
 
-	void updateViewOptions();
-	void applyPreferences(const GlobalPreferences &prefs);
-	int historySize() const { return int(mSpeedHistoryRx.size()); }
-	void showStatistics();
-	void showInterfaceHistory();
+    void updateViewOptions();
+    void applyPreferences(const GlobalPreferences &prefs);
+    int historySize() const { return int(mSpeedHistoryRx.size()); }
+    void showStatistics();
+    void showInterfaceHistory();
 
-	QString displayName() const;
+    QString displayName() const;
 
-	///	The current Update Interval in miliseconds
-	inline int updateInterval() const;
+    /// The current update interval in milliseconds
+    inline int updateInterval() const;
 
-	const ViewOptions *getViewOptions() const { return &mOptions; }
+    const ViewOptions *getViewOptions() const { return &mOptions; }
 
-	// Calculate a rate from traffic deltas and their measured durations.
-	inline double calcSpeed(const double *buffer) const;
+    // Calculate a rate from traffic deltas and their measured durations.
+    inline double calcSpeed(const double *buffer) const;
 
-	bool trayIconVisible() const { return mActivityIconDesired || mTextIconDesired; }
-	QSystemTrayIcon *visibleTrayIcon() const;
-	bool shouldShowActivityIcon() const { return mActivityIconDesired; }
-	bool shouldShowTextIcon() const { return mTextIconDesired; }
-	bool isTrayIconShown(bool isText) const;
-	void hideAndDestroyTrayIcon(bool isText);
-	void showRecreatedTrayIcon(bool isText);
+    bool trayIconVisible() const { return mActivityIconDesired || mTextIconDesired; }
+    QSystemTrayIcon *visibleTrayIcon() const;
+    bool shouldShowActivityIcon() const { return mActivityIconDesired; }
+    bool shouldShowTextIcon() const { return mTextIconDesired; }
+    bool isTrayIconShown(bool isText) const;
+    void hideAndDestroyTrayIcon(bool isText);
+    void showRecreatedTrayIcon(bool isText);
 
 signals:
-	void chartHistoryChanged(bool reset);
+    void chartHistoryChanged(bool reset);
 
 private:
-	QNetStats *mParent;
-	InterfaceHistory *mHistory;
-	bool mInterfaceExists = false;
-	bool mCarrier;                    // Interface carrier is on?
-	QSystemTrayIcon *mTrayIcon;
-	QSystemTrayIcon *mTextTrayIcon;
-	bool mActivityIconDesired = false;
-	bool mTextIconDesired = false;
-	bool setTrayIconVisible(bool isText, bool visible);
-	void configureActivityTrayIcon();
-	void configureTextTrayIcon();
-	QString mLastUpload, mLastDownload;
-	QString mDisplayName;
-	bool mRatesAvailable = false;
-	QMenu *mContextMenu;
-	Statistics *mStatistics;        // Statistics window
-	ViewOptions mOptions;            // View options
-	// Icons
-	QIcon mIconIdle, mIconUpload, mIconDownload, mIconDuplex;
-	QIcon *mCurrentIcon{};            // Current state
-	QTimer *mWarningTimer;
-	QAction *mWarningAction;
-	QPointer<QMessageBox> mWarningDialog;
-	QDateTime mDisconnectedAt;
-	bool mWarningVisible = false;
-	QIcon mWarningIcon, mBlankIcon;
-	bool warningUsesTextIcon() const;
-	void recordDisconnect();
-	void updateWarningPresentation();
-	QString disconnectDescription() const;
-	void showDisconnectWarning();
-	void clearDisconnectWarning();
-	QTimer *mTimer;                    // Timer
-	quint64 mInterfaceIdentity{};
-	QElapsedTimer mSampleClock;
-	double mSampleSeconds[SPEED_BUFFER_SIZE]{};
+    QNetStats *mParent;
+    InterfaceHistory *mHistory;
+    bool mInterfaceExists = false;
+    bool mCarrier;                    // Interface carrier is on?
+    QSystemTrayIcon *mTrayIcon;
+    QSystemTrayIcon *mTextTrayIcon;
+    bool mActivityIconDesired = false;
+    bool mTextIconDesired = false;
+    bool setTrayIconVisible(bool isText, bool visible);
+    void configureActivityTrayIcon();
+    void configureTextTrayIcon();
+    QString mLastUpload, mLastDownload;
+    QString mDisplayName;
+    bool mRatesAvailable = false;
+    QMenu *mContextMenu;
+    Statistics *mStatistics;        // Statistics window
+    ViewOptions mOptions;            // View options
+    // Icons
+    QIcon mIconIdle, mIconUpload, mIconDownload, mIconDuplex;
+    QIcon *mCurrentIcon{};            // Current state
+    QTimer *mWarningTimer;
+    QAction *mWarningAction;
+    QPointer<QMessageBox> mWarningDialog;
+    QDateTime mDisconnectedAt;
+    bool mWarningVisible = false;
+    QIcon mWarningIcon, mBlankIcon;
+    bool warningUsesTextIcon() const;
+    void recordDisconnect();
+    void updateWarningPresentation();
+    QString disconnectDescription() const;
+    void showDisconnectWarning();
+    void clearDisconnectWarning();
+    QTimer *mTimer;                    // Timer
+    quint64 mInterfaceIdentity{};
+    QElapsedTimer mSampleClock;
+    double mSampleSeconds[SPEED_BUFFER_SIZE]{};
 
-	void updateTextTrayIcon(bool force = false);
-	void resetSampling();
-	Platform::InterfaceSample readInterfaceSample();
+    void updateTextTrayIcon(bool force = false);
+    void resetSampling();
+    Platform::InterfaceSample readInterfaceSample();
 
-	// set up the view.
-	void setupTrayIcon();
+    // set up the view.
+    void setupTrayIcon();
 
-	void updateStats();
+    void updateStats();
 
-	// calc tha max. speed stored in the history buffer
-	inline void calcMaxSpeed();
+    // Compute the maximum speed stored in the history buffer
+    inline void calcMaxSpeed();
 
 private slots:
 
-	void setupView();
+    void setupView();
 
-	void checkMissingInterface();
+    void checkMissingInterface();
 
-	void iconActivated(QSystemTrayIcon::ActivationReason reason);
+    void iconActivated(QSystemTrayIcon::ActivationReason reason);
 
-	void interfaceMissing();
+    void interfaceMissing();
 };
 
 void QNetStatsView::calcMaxSpeed() {
-	mMaxSpeed = 0.0;
-	const int count = historySize();
-	for (int i = 0; i < count; ++i) {
-		if (mSpeedHistoryRx[i] > mMaxSpeed)
-			mMaxSpeed = mSpeedHistoryRx[i];
-		if (mSpeedHistoryTx[i] > mMaxSpeed)
-			mMaxSpeed = mSpeedHistoryTx[i];
-	}
+    mMaxSpeed = 0.0;
+    const int count = historySize();
+    for (int i = 0; i < count; ++i) {
+        if (mSpeedHistoryRx[i] > mMaxSpeed)
+            mMaxSpeed = mSpeedHistoryRx[i];
+        if (mSpeedHistoryTx[i] > mMaxSpeed)
+            mMaxSpeed = mSpeedHistoryTx[i];
+    }
 }
 
 double QNetStatsView::calcSpeed(const double *buffer) const {
-	double total = 0.0;
-	double seconds = 0.0;
-	for (int i = 0; i < SPEED_BUFFER_SIZE; ++i) {
-		total += buffer[i];
-		seconds += mSampleSeconds[i];
-	}
-	return seconds > 0.0 ? total / seconds : 0.0;
+    double total = 0.0;
+    double seconds = 0.0;
+    for (int i = 0; i < SPEED_BUFFER_SIZE; ++i) {
+        total += buffer[i];
+        seconds += mSampleSeconds[i];
+    }
+    return seconds > 0.0 ? total / seconds : 0.0;
 }
 
 int QNetStatsView::updateInterval() const {
-	return mOptions.mUpdateInterval;
+    return mOptions.mUpdateInterval;
 }
 
 #endif

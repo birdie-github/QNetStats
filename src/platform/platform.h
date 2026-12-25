@@ -6,15 +6,15 @@
 
 namespace Platform {
 struct InterfaceSample {
-	bool exists = false;
-	bool carrier = false;
-	bool countersAvailable = false;
-	quint64 identity = 0;
-	unsigned long long bytesRx = 0;
-	unsigned long long bytesTx = 0;
-	unsigned long long packetsRx = 0;
-	unsigned long long packetsTx = 0;
-	QString displayName;
+    bool exists = false;
+    bool carrier = false;
+    bool countersAvailable = false;
+    quint64 identity = 0;
+    unsigned long long bytesRx = 0;
+    unsigned long long bytesTx = 0;
+    unsigned long long packetsRx = 0;
+    unsigned long long packetsTx = 0;
+    QString displayName;
 };
 
 InterfaceSample readInterfaceSample(const QString &interfaceName);

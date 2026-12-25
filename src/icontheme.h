@@ -6,11 +6,11 @@
 #include <QStringList>
 
 struct IconThemeSet {
-	QIcon disconnected;
-	QIcon idle;
-	QIcon upload;
-	QIcon download;
-	QIcon duplex;
+    QIcon disconnected;
+    QIcon idle;
+    QIcon upload;
+    QIcon download;
+    QIcon duplex;
 };
 
 namespace IconTheme {
