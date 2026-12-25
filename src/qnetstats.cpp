@@ -176,7 +176,7 @@ void QNetStats::setup() {
 #ifdef QNETSTATS_ENABLE_DONATION_BUTTON
 	mDonationAction = new QAction(this);
 	connect(mDonationAction, &QAction::triggered, this, []() {
-		if (!QDesktopServices::openUrl(QUrl(QStringLiteral("https://paypal.me/ArtemTashkinov"))))
+		if (!QDesktopServices::openUrl(QUrl(QStringLiteral("https://ko-fi.com/artemstashkinov"))))
 			QMessageBox::warning(nullptr, tr("Open donation page"),
 				tr("Could not open the donation page in your web browser."));
 	});

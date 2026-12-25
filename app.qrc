@@ -3,6 +3,7 @@
     <file>dist/hicolor/32x32/apps/com.birdie-github.QNetStats.png</file>
     <file>resources/embedded/icons/interface.png</file>
     <file>resources/embedded/icons/interface_missing.png</file>
+    <file>resources/embedded/icons/kofi_logo.svg</file>
     <file>resources/embedded/themes/Classic/disconnected.png</file>
     <file>resources/embedded/themes/Classic/download.png</file>
     <file>resources/embedded/themes/Classic/duplex.png</file>

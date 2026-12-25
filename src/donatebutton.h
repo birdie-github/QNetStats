@@ -1,6 +1,7 @@
 #ifndef DONATEBUTTON_H
 #define DONATEBUTTON_H
 
+#include <QPixmap>
 #include <QPushButton>
 
 // Reusable Qt Widgets control: connect clicked() to the host's donation action.
@@ -13,6 +14,9 @@ public:
 
 protected:
 	void paintEvent(QPaintEvent *event) override;
+
+private:
+	QPixmap mLogo;
 };
 
 #endif
