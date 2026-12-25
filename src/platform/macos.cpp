@@ -6,7 +6,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QNetworkInterface>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QTextStream>
@@ -108,11 +107,6 @@ InterfaceSample readInterfaceSample(const QString &interfaceName) {
 bool interfaceIsIgnored(const QString &interfaceName) {
 	Q_UNUSED(interfaceName);
 	return false;
-}
-
-bool isWirelessInterface(const QString &interfaceName) {
-	return interfaceName.startsWith(QLatin1String("wlan")) ||
-		QNetworkInterface::interfaceFromName(interfaceName).type() == QNetworkInterface::Wifi;
 }
 
 QString interfaceDisplayName(const QString &interfaceName) {

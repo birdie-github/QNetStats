@@ -65,11 +65,6 @@ bool interfaceIsIgnored(const QString &interfaceName) {
 	return false;
 }
 
-bool isWirelessInterface(const QString &interfaceName) {
-	return interfaceName.startsWith(QLatin1String("wlan")) ||
-		QNetworkInterface::interfaceFromName(interfaceName).type() == QNetworkInterface::Wifi;
-}
-
 QString interfaceDisplayName(const QString &interfaceName) {
 	const auto iface = QNetworkInterface::interfaceFromName(interfaceName);
 	const QString friendlyName = iface.humanReadableName();

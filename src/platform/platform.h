@@ -19,7 +19,6 @@ struct InterfaceSample {
 
 InterfaceSample readInterfaceSample(const QString &interfaceName);
 bool interfaceIsIgnored(const QString &interfaceName);
-bool isWirelessInterface(const QString &interfaceName);
 QString interfaceDisplayName(const QString &interfaceName);
 
 bool isAutoStartEnabled();

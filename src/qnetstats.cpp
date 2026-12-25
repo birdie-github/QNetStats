@@ -446,7 +446,10 @@ void QNetStats::showAbout() {
 }
 
 QString QNetStats::defaultThemeForInterface(const QString &name) {
-	return Platform::isWirelessInterface(name) ? QStringLiteral("Wireless") : QStringLiteral("Classic");
+	if (name.startsWith(QLatin1String("wlan")) ||
+			QNetworkInterface::interfaceFromName(name).type() == QNetworkInterface::Wifi)
+		return QStringLiteral("Wireless");
+	return QStringLiteral("Classic");
 }
 
 QString QNetStats::interfaceDisplayName(const QString &name) {

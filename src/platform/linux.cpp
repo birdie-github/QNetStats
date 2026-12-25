@@ -111,10 +111,6 @@ bool interfaceIsIgnored(const QString &interfaceName) {
 	return ignored;
 }
 
-bool isWirelessInterface(const QString &interfaceName) {
-	return interfaceName.startsWith(QLatin1String("wlan"));
-}
-
 QString interfaceDisplayName(const QString &interfaceName) {
 	return interfaceName;
 }
