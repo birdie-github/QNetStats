@@ -8,6 +8,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QSystemTrayIcon>
+#include <functional>
 
 class QNetStatsView;
 class QDialog;
@@ -31,7 +32,7 @@ public:
 
 	void checkTrayIconsAvailable();
 	TrayIconOrder trayIconOrder() const { return mTrayIconOrder; }
-	void addInterfaceHistoryMenu(QMenu *menu);
+	void populateCommonMenu(QMenu *menu, std::function<QString()> selectedInterface = {});
 	void showInterfaceNotification(const QNetStatsView *source, const QString &message,
 		QSystemTrayIcon::MessageIcon icon, int milliseconds);
 
@@ -74,6 +75,7 @@ private:
 
 	void setup();
 
+	void addInterfaceHistoryMenu(QMenu *menu);
 	void setupBackupTrayIcon();
 	void setupFallbackWindow();
 	void updateFallbackWindow();

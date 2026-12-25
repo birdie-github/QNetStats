@@ -25,6 +25,7 @@
 #include <QColor>
 #include <QSet>
 #include <algorithm>
+#include <utility>
 
 namespace {
 ViewOptions defaultInterfaceOptions(const QString &name) {
@@ -138,6 +139,16 @@ bool QNetStats::TrayIconSlot::operator==(const TrayIconSlot &other) const {
 	return view == other.view && isText == other.isText;
 }
 
+void QNetStats::populateCommonMenu(QMenu *menu, std::function<QString()> selectedInterface) {
+	addInterfaceHistoryMenu(menu);
+	menu->addAction(tr("Configure Interfaces"), this, [this, selectedInterface = std::move(selectedInterface)]() {
+		showConfigure(selectedInterface ? selectedInterface() : QString());
+	});
+	menu->addAction(tr("Preferences"), this, &QNetStats::showPreferences);
+	menu->addAction(tr("About"), this, &QNetStats::showAbout);
+	menu->addAction(tr("Quit"), this, []() { QApplication::quit(); });
+}
+
 void QNetStats::addInterfaceHistoryMenu(QMenu *menu) {
 	auto *history = menu->addMenu(tr("Interface History"));
 	connect(history, &QMenu::aboutToShow, this, [this, history]() {
@@ -205,11 +216,7 @@ void QNetStats::setupBackupTrayIcon() {
 	mBackupTrayIcon->setToolTip(tr("%1 — Configure Interfaces").arg(QString::fromUtf8(ProjectInfo::Name)));
 	mBackupContextMenu = new QMenu;
 	mBackupStatisticsMenu = mBackupContextMenu->addMenu(tr("Statistics"));
-	addInterfaceHistoryMenu(mBackupContextMenu);
-	mBackupContextMenu->addAction(tr("Configure Interfaces"), this, [this]() { showConfigure(); });
-	mBackupContextMenu->addAction(tr("Preferences"), this, &QNetStats::showPreferences);
-	mBackupContextMenu->addAction(tr("About"), this, &QNetStats::showAbout);
-	mBackupContextMenu->addAction(tr("Quit"), this, []() { QApplication::quit(); });
+	populateCommonMenu(mBackupContextMenu);
 	mBackupTrayIcon->setContextMenu(mBackupContextMenu);
 
 #ifndef Q_OS_MACOS
@@ -239,11 +246,16 @@ void QNetStats::setupFallbackWindow() {
 	mFallbackStatistics = new QPushButton(tr("Statistics"), mFallbackWindow);
 	mFallbackStatistics->setEnabled(false);
 	mFallbackStatistics->setDefault(true);
-	auto *configure = new QPushButton(tr("Configure Interfaces"), mFallbackWindow);
-	auto *quit = new QPushButton(tr("Quit"), mFallbackWindow);
+	auto *menuButton = new QPushButton(tr("Menu"), mFallbackWindow);
+	auto *fallbackMenu = new QMenu(menuButton);
+	populateCommonMenu(fallbackMenu, [this]() {
+		const auto *item = mFallbackInterfaces->currentItem();
+		return item ? item->data(Qt::UserRole).toString() : QString();
+	});
+	menuButton->setMenu(fallbackMenu);
 	buttons->addWidget(mFallbackStatistics);
-	buttons->addWidget(configure);
-	buttons->addWidget(quit);
+	buttons->addStretch();
+	buttons->addWidget(menuButton);
 	layout->addLayout(buttons);
 
 	connect(mFallbackStatistics, &QPushButton::clicked, this, &QNetStats::showSelectedStatistics);
@@ -251,11 +263,6 @@ void QNetStats::setupFallbackWindow() {
 	connect(mFallbackInterfaces, &QListWidget::currentItemChanged, this, [this](QListWidgetItem *item) {
 		mFallbackStatistics->setEnabled(item != nullptr);
 	});
-	connect(configure, &QPushButton::clicked, this, [this]() {
-		const auto *item = mFallbackInterfaces->currentItem();
-		showConfigure(item ? item->data(Qt::UserRole).toString() : QString());
-	});
-	connect(quit, &QPushButton::clicked, this, []() { QApplication::quit(); });
 	connect(mFallbackWindow, &QDialog::rejected, this, []() {
 		if (!QSystemTrayIcon::isSystemTrayAvailable())
 			QApplication::quit();

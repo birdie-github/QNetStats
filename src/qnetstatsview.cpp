@@ -76,11 +76,7 @@ QNetStatsView::QNetStatsView(QNetStats *parent, const QString &interface)
 #ifdef Q_OS_MACOS
 	mContextMenu->addAction(tr("Statistics"), this, &QNetStatsView::showStatistics);
 #endif
-	parent->addInterfaceHistoryMenu(mContextMenu);
-	mContextMenu->addAction(tr("Configure Interfaces"), this, [this]() { mParent->showConfigure(mInterface); });
-	mContextMenu->addAction(tr("Preferences"), parent, &QNetStats::showPreferences);
-	mContextMenu->addAction(tr("About"), parent, &QNetStats::showAbout);
-	mContextMenu->addAction(tr("Quit"), parent, []() { QApplication::quit(); });
+	parent->populateCommonMenu(mContextMenu, [name = mInterface]() { return name; });
 
 	setupView();
 	mStatistics = new Statistics(this, prefs.mChartFrameRate);
