@@ -190,7 +190,10 @@ void Statistics::setupDialogUi() {
     auto *chartGrid = new QGridLayout;
     chartGrid->setSpacing(6);
     QFont scaleFont = font();
-    scaleFont.setPointSize(7);
+    if (scaleFont.pointSizeF() > 0)
+        scaleFont.setPointSizeF(qMax(6.0, scaleFont.pointSizeF() * 0.85));
+    else if (scaleFont.pixelSize() > 0)
+        scaleFont.setPixelSize(qMax(8, qRound(scaleFont.pixelSize() * 0.85)));
 
     mMaxSpeed = new QLabel(tr("? KB/s"), mNormalContent);
     mMaxSpeed->setFont(scaleFont);
