@@ -16,23 +16,51 @@
 #include <linux/sockios.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
+#include <fcntl.h>
 #include <unistd.h>
-#include <cstdio>
+#include <cerrno>
+#include <cstdlib>
 #include <cstring>
-#include <fstream>
 
 namespace {
-quint64 readInterfaceIdentity(const QString &sysDevPath) {
-	unsigned int index{};
-	std::ifstream file((sysDevPath + QStringLiteral("ifindex")).toLatin1());
-	if (!(file >> index))
-		return 0;
-	return index;
-}
+class ScopedFd {
+public:
+	explicit ScopedFd(int fd) : mFd(fd) {}
+	~ScopedFd() {
+		if (mFd >= 0)
+			::close(mFd);
+	}
+	ScopedFd(const ScopedFd &) = delete;
+	ScopedFd &operator=(const ScopedFd &) = delete;
 
-bool readInterfaceNumValue(const QString &sysDevPath, const char *name, unsigned long long &value) {
-	std::ifstream file((sysDevPath + QStringLiteral("statistics/") + QLatin1String(name)).toLatin1());
-	return bool(file >> value);
+	int get() const { return mFd; }
+	bool isValid() const { return mFd >= 0; }
+
+private:
+	int mFd;
+};
+
+bool readSysfsUInt(int dirFd, const char *relPath, unsigned long long &value) {
+	const ScopedFd fd(::openat(dirFd, relPath, O_RDONLY | O_CLOEXEC));
+	if (!fd.isValid())
+		return false;
+	char buf[32];
+	ssize_t n = 0;
+	do {
+		n = ::read(fd.get(), buf, sizeof(buf) - 1);
+	} while (n < 0 && errno == EINTR);
+	if (n <= 0)
+		return false;
+	buf[n] = '\0';
+	if (buf[0] < '0' || buf[0] > '9')
+		return false;
+	char *end = nullptr;
+	errno = 0;
+	const unsigned long long parsed = std::strtoull(buf, &end, 10);
+	if (end == buf || errno == ERANGE)
+		return false;
+	value = parsed;
+	return true;
 }
 
 QString linuxAutostartPath() {
@@ -60,27 +88,26 @@ QString linuxExecTarget() {
 namespace Platform {
 InterfaceSample readInterfaceSample(const QString &interfaceName) {
 	InterfaceSample sample;
-	const QString sysDevPath = QStringLiteral("/sys/class/net/") + interfaceName + QLatin1Char('/');
-	sample.exists = QFileInfo(sysDevPath).isDir();
+	const QByteArray sysDevPath = QByteArrayLiteral("/sys/class/net/") + interfaceName.toLocal8Bit();
+	const ScopedFd dirFd(::open(sysDevPath.constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC));
+	sample.exists = dirFd.isValid();
 	if (!sample.exists)
 		return sample;
-	const quint64 identity = readInterfaceIdentity(sysDevPath);
-	if (identity == 0)
+	unsigned long long identity = 0;
+	if (!readSysfsUInt(dirFd.get(), "ifindex", identity) || identity == 0)
 		return sample;
-	FILE *file = std::fopen((sysDevPath + QStringLiteral("carrier")).toLatin1(), "r");
-	if (file) {
-		sample.carrier = std::fgetc(file) == '1';
-		std::fclose(file);
-	}
+	unsigned long long carrier = 0;
+	sample.carrier = readSysfsUInt(dirFd.get(), "carrier", carrier) && carrier == 1;
 	if (sample.carrier) {
-		sample.countersAvailable = readInterfaceNumValue(sysDevPath, "rx_bytes", sample.bytesRx) &&
-			readInterfaceNumValue(sysDevPath, "tx_bytes", sample.bytesTx) &&
-			readInterfaceNumValue(sysDevPath, "rx_packets", sample.packetsRx) &&
-			readInterfaceNumValue(sysDevPath, "tx_packets", sample.packetsTx);
+		sample.countersAvailable = readSysfsUInt(dirFd.get(), "statistics/rx_bytes", sample.bytesRx) &&
+			readSysfsUInt(dirFd.get(), "statistics/tx_bytes", sample.bytesTx) &&
+			readSysfsUInt(dirFd.get(), "statistics/rx_packets", sample.packetsRx) &&
+			readSysfsUInt(dirFd.get(), "statistics/tx_packets", sample.packetsTx);
 	}
 	// sysfs counters are separate reads. Preserve the replacement guard around
 	// both link state and counters, including unsuccessful counter reads.
-	if (readInterfaceIdentity(sysDevPath) != identity)
+	unsigned long long recheck = 0;
+	if (!readSysfsUInt(dirFd.get(), "ifindex", recheck) || recheck != identity)
 		return sample;
 	sample.identity = identity;
 	return sample;
@@ -88,27 +115,26 @@ InterfaceSample readInterfaceSample(const QString &interfaceName) {
 
 bool interfaceIsIgnored(const QString &interfaceName) {
 	// Old saved dummyN entries must not return as unavailable interfaces.
-	if (!QFileInfo::exists(QStringLiteral("/sys/class/net/") + interfaceName)) {
+	const QByteArray encoded = interfaceName.toLocal8Bit();
+	const QByteArray sysDevPath = QByteArrayLiteral("/sys/class/net/") + encoded;
+	if (::access(sysDevPath.constData(), F_OK) != 0) {
 		static const QRegularExpression dummyName(QStringLiteral("^dummy[0-9]+$"));
 		return dummyName.match(interfaceName).hasMatch();
 	}
 	// Query the driver, so renamed dummy devices are excluded too and VPN,
 	// bridge and other virtual interfaces remain eligible for monitoring.
-	const QByteArray encoded = interfaceName.toLocal8Bit();
 	if (encoded.isEmpty() || encoded.size() >= IFNAMSIZ)
 		return false;
-	const int fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
-	if (fd < 0)
+	const ScopedFd fd(::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0));
+	if (!fd.isValid())
 		return false;
 	struct ifreq request{};
 	std::memcpy(request.ifr_name, encoded.constData(), encoded.size());
 	struct ethtool_drvinfo info{};
 	info.cmd = ETHTOOL_GDRVINFO;
 	request.ifr_data = reinterpret_cast<char *>(&info);
-	const bool ignored = ioctl(fd, SIOCETHTOOL, &request) == 0 &&
+	return ::ioctl(fd.get(), SIOCETHTOOL, &request) == 0 &&
 		std::strncmp(info.driver, "dummy", sizeof(info.driver)) == 0;
-	::close(fd);
-	return ignored;
 }
 
 QString interfaceDisplayName(const QString &interfaceName) {
