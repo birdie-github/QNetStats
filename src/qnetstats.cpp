@@ -196,8 +196,8 @@ void QNetStats::setup() {
         QMessageBox msg;
         msg.setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
         msg.setIcon(QMessageBox::Icon::Warning);
-        msg.setText("Warning:");
-        msg.setInformativeText("Could not find any network interfaces!");
+        msg.setText(tr("Warning:"));
+        msg.setInformativeText(tr("Could not find any network interfaces!"));
         msg.exec();
     }
 

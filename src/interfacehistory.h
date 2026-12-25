@@ -9,6 +9,7 @@
 class QDialog;
 
 class InterfaceHistory final : public QAbstractListModel {
+    Q_OBJECT
 public:
     explicit InterfaceHistory(QObject *parent);
     ~InterfaceHistory() override;

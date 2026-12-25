@@ -370,11 +370,11 @@ void Statistics::updateInterfaceDetails() {
         mNetmask->setText(netmasks.join(QLatin1Char('\n')));
         return;
     }
-    mIP->setText("Not Connected");
-    mNetmask->setText("Not Connected");
+    mIP->setText(tr("Not Connected"));
+    mNetmask->setText(tr("Not Connected"));
     if (!interface.isValid()) {
-        mMTU->setText("N/A");
-        mMAC->setText("N/A");
+        mMTU->setText(tr("N/A"));
+        mMAC->setText(tr("N/A"));
     }
 }
 

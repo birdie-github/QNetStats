@@ -19,10 +19,6 @@ QDialog *createAboutDialog(QWidget *parent, QAction *donationAction) {
         .arg(QString::fromUtf8(ProjectInfo::Name)));
     dialog->setWindowFlag(Qt::WindowContextHelpButtonHint, false);
 
-    const auto text = [](const char *source) {
-        return QCoreApplication::translate("QNetStats", source);
-    };
-
     auto *layout = new QVBoxLayout(dialog);
     layout->setSpacing(dialog->fontMetrics().height());
 
@@ -46,7 +42,7 @@ QDialog *createAboutDialog(QWidget *parent, QAction *donationAction) {
         titleFont.setPixelSize(qRound(titleFont.pixelSize() * 1.3));
     title->setFont(titleFont);
     identity->addWidget(title);
-    identity->addWidget(new QLabel(text("Version %1 · Qt %2")
+    identity->addWidget(new QLabel(QCoreApplication::translate("QNetStats", "Version %1 · Qt %2")
         .arg(QCoreApplication::applicationVersion(), QString::fromLatin1(qVersion())), dialog));
     header->addLayout(identity, 1);
     layout->addLayout(header);
@@ -60,20 +56,20 @@ QDialog *createAboutDialog(QWidget *parent, QAction *donationAction) {
         layout->addWidget(label);
     };
 
-    paragraph(text("A simple network interface and statistics viewer."));
+    paragraph(QCoreApplication::translate("QNetStats", "A simple network interface and statistics viewer."));
     paragraph(QStringLiteral("<a href=\"%1\">%2</a>")
         .arg(QString::fromUtf8(ProjectInfo::Repository).toHtmlEscaped(),
-            text("Project website").toHtmlEscaped()), true);
-    paragraph(text("Based on <a href=\"%1\">KNetStats</a> by Hugo Parente Lima.")
+            QCoreApplication::translate("QNetStats", "Project website").toHtmlEscaped()), true);
+    paragraph(QCoreApplication::translate("QNetStats", "Based on <a href=\"%1\">KNetStats</a> by Hugo Parente Lima.")
         .arg(QString::fromUtf8(ProjectInfo::OriginalProject).toHtmlEscaped()), true);
     paragraph(QString::fromUtf8(ProjectInfo::Copyright));
 
-    auto *credits = new QLabel(text("License"), dialog);
+    auto *credits = new QLabel(QCoreApplication::translate("QNetStats", "License"), dialog);
     QFont creditsFont = credits->font();
     creditsFont.setBold(true);
     credits->setFont(creditsFont);
     layout->addWidget(credits);
-    paragraph(text("Application code is licensed under GNU GPL version 2; see COPYING."));
+    paragraph(QCoreApplication::translate("QNetStats", "Application code is licensed under GNU GPL version 2; see COPYING."));
 
     auto *footer = new QHBoxLayout;
 #ifdef QNETSTATS_ENABLE_DONATION_BUTTON

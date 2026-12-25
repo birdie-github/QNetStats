@@ -333,8 +333,8 @@ bool Configure::canSaveConfig() {
     if (!ok) {
         QMessageBox msg(this);
         msg.setIcon(QMessageBox::Icon::Information);
-        msg.setText("Error");
-        msg.setInformativeText("You need to select at least one interface to monitor.");
+        msg.setText(tr("Error"));
+        msg.setInformativeText(tr("You need to select at least one interface to monitor."));
         msg.exec();
     }
 

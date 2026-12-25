@@ -5,6 +5,7 @@
 #include <QPushButton>
 
 class ColorButton : public QPushButton {
+    Q_OBJECT
 public:
     explicit ColorButton(QWidget *parent = nullptr);
 
