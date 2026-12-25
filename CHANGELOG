@@ -1,3 +1,11 @@
+Version 2.5.0
+- Added a Preferences dialog with cross-platform autostart on login (Linux XDG/AppImage, Windows Run registry key, macOS LaunchAgent), configurable chart history size (10-1000 samples), and configurable chart scroll framerate (1-240 fps).
+- Added system tray icon ordering preferences (Automatic, Interfaces -> Stats, Stats -> Interfaces, Grouped by interface) with a configurable ordering delay (50-999 ms).
+- Persisted the Statistics tab scope selection and wrote all global preferences explicitly to the configuration file.
+- Hid the text statistics tray icon when its interface is down or missing, matching activity icon behavior and activating the backup tray icon when no monitored interface is up.
+- Fixed Statistics table truncation and excess tab padding on Windows Qt 6.12 by replacing `QTableWidget` with a custom alternating-row grid layout and sizing the tab widget to the active page.
+- Replaced the PayPal donate button in the About dialog with Ko-fi.
+
 Version 2.4.0
 - Added support for custom user and system icon themes in SVG or PNG format (see README for details; new original themes are welcome).
 - Added a built-in VPN SVG icon theme.
