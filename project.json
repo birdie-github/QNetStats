@@ -4,8 +4,8 @@
     "bundle_namespace": "com.birdie-github"
   },
   "release": {
-    "version": "2.4.0",
-    "date": "2026-11-30"
+    "version": "2.5.0",
+    "date": "2026-12-25"
   },
   "project": {
     "repository": "https://github.com/birdie-github/QNetStats",
