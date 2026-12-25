@@ -7,6 +7,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialogButtonBox>
 #include <QFontDialog>
 #include <QFormLayout>
 #include <QGridLayout>
@@ -61,16 +62,20 @@ void Configure::setupDialogUi() {
 	setupTextStatisticsControls();
 	root->addWidget(mTextStatisticsGroup, 0, 2, 2, 1);
 
-	mOk = new QPushButton(tr("Ok"), this);
-	mApply = new QPushButton(tr("Apply"), this);
-	mCancel = new QPushButton(tr("Cancel"), this);
-
-	auto *buttons = new QHBoxLayout;
-	buttons->addStretch();
-	buttons->addWidget(mOk);
-	buttons->addWidget(mApply);
-	buttons->addWidget(mCancel);
-	root->addLayout(buttons, 2, 0, 1, 3);
+	auto *buttons = new QDialogButtonBox(
+		QDialogButtonBox::Ok | QDialogButtonBox::Apply | QDialogButtonBox::Cancel, this);
+	connect(buttons, &QDialogButtonBox::accepted, this, [this]() {
+		if (canSaveConfig()) {
+			emit applied();
+			accept();
+		}
+	});
+	connect(buttons->button(QDialogButtonBox::Apply), &QPushButton::clicked, this, [this]() {
+		if (canSaveConfig())
+			emit applied();
+	});
+	connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+	root->addWidget(buttons, 2, 0, 1, 3);
 }
 
 void Configure::setupInterfaceControls() {

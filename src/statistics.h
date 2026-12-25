@@ -16,7 +16,6 @@ class Chart;
 class QFrame;
 class QHBoxLayout;
 class QLabel;
-class QPushButton;
 class QRadioButton;
 class QTabWidget;
 class QVBoxLayout;
@@ -53,7 +52,6 @@ private:
 	QLabel *mNetmask;
 	QLabel *mMAC;
 	QLabel *mMTU;
-	QPushButton *mOk;
 	QLabel *mInterfaceLabel;
 	QLabel *mCompactMaxSpeedLabel;
 	bool mCompact = false;

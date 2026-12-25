@@ -189,14 +189,7 @@ void QNetStats::setup() {
 		msg.exec();
 	}
 
-	connect(mConfigure->mOk, &QPushButton::clicked, this, [this]() {
-		if (mConfigure->canSaveConfig()) {
-			saveConfig(mConfigure->options());
-			mConfigure->accept();
-		}
-	});
-	connect(mConfigure->mApply, &QPushButton::clicked, this, &QNetStats::configApply);
-	connect(mConfigure->mCancel, &QPushButton::clicked, mConfigure, &QDialog::reject);
+	connect(mConfigure, &Configure::applied, this, &QNetStats::configApply);
 }
 
 void QNetStats::setupBackupTrayIcon() {
@@ -494,8 +487,7 @@ void QNetStats::readInterfaceConfig(const QString &ifName, ViewOptions *opts) {
 }
 
 void QNetStats::configApply() {
-	if (mConfigure->canSaveConfig())
-		saveConfig(mConfigure->options());
+	saveConfig(mConfigure->options());
 }
 
 void QNetStats::saveConfig(const OptionsMap &options) {

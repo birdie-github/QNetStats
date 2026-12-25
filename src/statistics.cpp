@@ -3,6 +3,7 @@
 #include "projectinfo.h"
 #include "qnetstatsview.h"
 #include <QApplication>
+#include <QDialogButtonBox>
 #include <QFontMetrics>
 #include <QFrame>
 #include <QGridLayout>
@@ -161,7 +162,6 @@ Statistics::Statistics(QNetStatsView *parent, int chartFrameRate)
 		settings.endGroup();
 		updateStatistics();
 	});
-	connect(mOk, &QPushButton::clicked, this, &Statistics::hideWindow);
 }
 
 void Statistics::setupDialogUi() {
@@ -201,15 +201,13 @@ void Statistics::setupDialogUi() {
 	tabWidget->addTab(createDetailsTab(), tr("Deta&ils"));
 	normalLayout->addWidget(tabWidget);
 
-	mOk = new QPushButton(tr("O&k"), mNormalContent);
-	mOk->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Maximum);
-	mOk->setAutoDefault(false);
-	auto *buttonRow = new QHBoxLayout;
-	buttonRow->addStretch();
-	buttonRow->addWidget(mOk);
-	normalLayout->addLayout(buttonRow);
-
-	setTabOrder(tabWidget, mOk);
+	auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, mNormalContent);
+	if (auto *closeButton = buttons->button(QDialogButtonBox::Close)) {
+		closeButton->setAutoDefault(false);
+		setTabOrder(tabWidget, closeButton);
+	}
+	connect(buttons, &QDialogButtonBox::rejected, this, &Statistics::hideWindow);
+	normalLayout->addWidget(buttons);
 
 	mRootLayout = new QVBoxLayout(this);
 	mRootLayout->setContentsMargins(0, 0, 0, 0);

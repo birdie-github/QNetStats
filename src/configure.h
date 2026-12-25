@@ -53,13 +53,10 @@ Q_OBJECT
 public:
 	explicit Configure(QWidget *parent);
 
-	bool canSaveConfig();
-
 	const OptionsMap &options() const { return mConfig; }
 
-	QPushButton *mOk;
-	QPushButton *mApply;
-	QPushButton *mCancel;
+signals:
+	void applied();
 
 protected:
 	void showEvent(QShowEvent *event) override;
@@ -71,6 +68,7 @@ protected slots:
 	void changeTheme(const QString &theme);
 
 private:
+	bool canSaveConfig();
 	void setupDialogUi();
 	void setupInterfaceControls();
 	void setupAppearanceControls();
