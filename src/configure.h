@@ -53,6 +53,7 @@ Q_OBJECT
 public:
 	explicit Configure(QWidget *parent);
 
+	void selectInterface(const QString &interfaceName);
 	const OptionsMap &options() const { return mConfig; }
 
 signals:
@@ -69,6 +70,7 @@ protected slots:
 
 private:
 	bool canSaveConfig();
+	void refreshInterfacesList(const QString &preferred);
 	void setupDialogUi();
 	void setupInterfaceControls();
 	void setupAppearanceControls();
@@ -113,6 +115,7 @@ private:
 	QFont mSelectedTextFont;
 	bool mLoadingOptions = false;
 	QString mCurrentItem;
+	QString mPendingInterface;
 	OptionsMap mConfig;
 	QIcon mInterfaceIcon;
 

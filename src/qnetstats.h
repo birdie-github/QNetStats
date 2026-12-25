@@ -30,12 +30,12 @@ public:
 	void checkTrayIconsAvailable();
 	TrayIconOrder trayIconOrder() const { return mTrayIconOrder; }
 	void addInterfaceHistoryMenu(QMenu *menu);
-	void showInterfaceNotification(const QString &message,
+	void showInterfaceNotification(const QNetStatsView *source, const QString &message,
 		QSystemTrayIcon::MessageIcon icon, int milliseconds);
 
 public slots:
 
-	void showConfigure();
+	void showConfigure(const QString &interfaceName = QString());
 	void showPreferences();
 	void showAbout();
 

@@ -66,6 +66,7 @@ public:
 	inline double calcSpeed(const double *buffer) const;
 
 	bool trayIconVisible() const { return mActivityIconDesired || mTextIconDesired; }
+	QSystemTrayIcon *visibleTrayIcon() const;
 	bool shouldShowActivityIcon() const { return mActivityIconDesired; }
 	bool shouldShowTextIcon() const { return mTextIconDesired; }
 	bool isTrayIconShown(bool isText) const;

@@ -199,7 +199,7 @@ void QNetStats::setupBackupTrayIcon() {
 	auto *mContextMenu = new QMenu(this);
 	mBackupStatisticsMenu = mContextMenu->addMenu(tr("Statistics"));
 	addInterfaceHistoryMenu(mContextMenu);
-	mContextMenu->addAction("Configure Interfaces", this, &QNetStats::showConfigure);
+	mContextMenu->addAction(tr("Configure Interfaces"), this, [this]() { showConfigure(); });
 	mContextMenu->addAction(tr("Preferences"), this, &QNetStats::showPreferences);
 	mContextMenu->addAction(tr("About"), this, &QNetStats::showAbout);
 	mContextMenu->addAction(tr("Quit"), this, []() { QApplication::quit(); });
@@ -244,7 +244,10 @@ void QNetStats::setupFallbackWindow() {
 	connect(mFallbackInterfaces, &QListWidget::currentItemChanged, this, [this](QListWidgetItem *item) {
 		mFallbackStatistics->setEnabled(item != nullptr);
 	});
-	connect(configure, &QPushButton::clicked, this, &QNetStats::showConfigure);
+	connect(configure, &QPushButton::clicked, this, [this]() {
+		const auto *item = mFallbackInterfaces->currentItem();
+		showConfigure(item ? item->data(Qt::UserRole).toString() : QString());
+	});
 	connect(quit, &QPushButton::clicked, this, []() { QApplication::quit(); });
 	connect(mFallbackWindow, &QDialog::rejected, this, []() {
 		if (!QSystemTrayIcon::isSystemTrayAvailable())
@@ -301,7 +304,8 @@ void QNetStats::showSelectedStatistics() {
 		view->showStatistics();
 }
 
-void QNetStats::showConfigure() {
+void QNetStats::showConfigure(const QString &interfaceName) {
+	mConfigure->selectInterface(interfaceName);
 	mConfigure->show();
 	mConfigure->raise();
 	mConfigure->activateWindow();
@@ -548,14 +552,17 @@ void QNetStats::saveConfig(const OptionsMap &options) {
 	checkTrayIconsAvailable();
 }
 
-void QNetStats::showInterfaceNotification(const QString &message,
+void QNetStats::showInterfaceNotification(const QNetStatsView *source, const QString &message,
 		QSystemTrayIcon::MessageIcon icon, int milliseconds) {
 	// Notifications remain independent of either interface icon switch.
-	QSystemTrayIcon *target = mBackupTrayIcon;
-	for (auto *tray : findChildren<QSystemTrayIcon *>()) {
-		if (tray->isVisible()) {
-			target = tray;
-			break;
+	QSystemTrayIcon *target = source ? source->visibleTrayIcon() : nullptr;
+	if (!target) {
+		target = mBackupTrayIcon;
+		for (auto *tray : findChildren<QSystemTrayIcon *>()) {
+			if (tray->isVisible()) {
+				target = tray;
+				break;
+			}
 		}
 	}
 	target->showMessage(QString::fromUtf8(ProjectInfo::Name), message, icon, milliseconds);

@@ -77,7 +77,7 @@ QNetStatsView::QNetStatsView(QNetStats *parent, const QString &interface)
 	mContextMenu->addAction(tr("Statistics"), this, &QNetStatsView::showStatistics);
 #endif
 	parent->addInterfaceHistoryMenu(mContextMenu);
-	mContextMenu->addAction("Configure Interfaces", parent, &QNetStats::showConfigure);
+	mContextMenu->addAction(tr("Configure Interfaces"), this, [this]() { mParent->showConfigure(mInterface); });
 	mContextMenu->addAction(tr("Preferences"), parent, &QNetStats::showPreferences);
 	mContextMenu->addAction(tr("About"), parent, &QNetStats::showAbout);
 	mContextMenu->addAction(tr("Quit"), parent, []() { QApplication::quit(); });
@@ -153,6 +153,14 @@ void QNetStatsView::configureTextTrayIcon() {
 bool QNetStatsView::isTrayIconShown(bool isText) const {
 	const QSystemTrayIcon *slot = isText ? mTextTrayIcon : mTrayIcon;
 	return slot && slot->isVisible();
+}
+
+QSystemTrayIcon *QNetStatsView::visibleTrayIcon() const {
+	if (mTrayIcon && mTrayIcon->isVisible())
+		return mTrayIcon;
+	if (mTextTrayIcon && mTextTrayIcon->isVisible())
+		return mTextTrayIcon;
+	return nullptr;
 }
 
 void QNetStatsView::hideAndDestroyTrayIcon(bool isText) {
@@ -293,13 +301,13 @@ void QNetStatsView::checkMissingInterface() {
 		if (mDisconnectedAt.isNull() || !warningUsesTextIcon())
 			setTrayIconVisible(true, mCarrier && mOptions.mDisplayTextStatistics);
 		updateWarningPresentation();
-		if (mOptions.mNotifications)
-			mParent->showInterfaceNotification(QString("Interface %1 reappeared!").arg(displayName()),
-								   QSystemTrayIcon::Information,
-								   3000);
 		disconnect(mTimer, &QTimer::timeout, this, &QNetStatsView::checkMissingInterface);
 		connect(mTimer, &QTimer::timeout, this, &QNetStatsView::updateStats);
 		mParent->checkTrayIconsAvailable();
+		if (mOptions.mNotifications)
+			mParent->showInterfaceNotification(this, QString("Interface %1 reappeared!").arg(displayName()),
+								   QSystemTrayIcon::Information,
+								   3000);
 	}
 }
 
@@ -311,10 +319,6 @@ void QNetStatsView::interfaceMissing() {
 	mInterfaceIdentity = 0;
 	mBRx = mBTx = mPRx = mPTx = 0;
 	resetSampling();
-	if (mOptions.mNotifications)
-		mParent->showInterfaceNotification(QString("Interface %1 disappeared!").arg(displayName()),
-							   QSystemTrayIcon::Information,
-							   3000);
 	if (mDisconnectedAt.isNull() || warningUsesTextIcon())
 		setTrayIconVisible(false, false);
 	if (mDisconnectedAt.isNull() || !warningUsesTextIcon())
@@ -323,6 +327,10 @@ void QNetStatsView::interfaceMissing() {
 	disconnect(mTimer, &QTimer::timeout, this, &QNetStatsView::updateStats);
 	connect(mTimer, &QTimer::timeout, this, &QNetStatsView::checkMissingInterface);
 	mParent->checkTrayIconsAvailable();
+	if (mOptions.mNotifications)
+		mParent->showInterfaceNotification(this, QString("Interface %1 disappeared!").arg(displayName()),
+							   QSystemTrayIcon::Information,
+							   3000);
 }
 
 void QNetStatsView::updateViewOptions() {
@@ -374,13 +382,10 @@ void QNetStatsView::updateStats() {
 	mHistory->observe(sample.carrier);
 	if (!sample.carrier) { // carrier down
 		resetSampling();
-		if (mCarrier) {
+		const bool carrierWasUp = mCarrier;
+		if (carrierWasUp) {
 			recordDisconnect();
 			mCarrier = false;
-			if (mOptions.mNotifications)
-				mParent->showInterfaceNotification(QString("Interface %1 is down!").arg(displayName()),
-									   QSystemTrayIcon::Information,
-									   3000);
 		}
 		bool visibilityChanged = false;
 		if (mActivityIconDesired && (mDisconnectedAt.isNull() || warningUsesTextIcon()))
@@ -390,6 +395,10 @@ void QNetStatsView::updateStats() {
 		if (visibilityChanged)
 			mParent->checkTrayIconsAvailable();
 		updateWarningPresentation();
+		if (carrierWasUp && mOptions.mNotifications)
+			mParent->showInterfaceNotification(this, QString("Interface %1 is down!").arg(displayName()),
+								   QSystemTrayIcon::Information,
+								   3000);
 		return;
 	}
 	const bool carrierWasDown = !mCarrier;
@@ -405,7 +414,7 @@ void QNetStatsView::updateStats() {
 	if (carrierWasDown)
 		updateWarningPresentation();
 	if (carrierWasDown && mOptions.mNotifications)
-		mParent->showInterfaceNotification(QString("Interface %1 is up!").arg(displayName()),
+		mParent->showInterfaceNotification(this, QString("Interface %1 is up!").arg(displayName()),
 							   QSystemTrayIcon::Information,
 							   3000);
 

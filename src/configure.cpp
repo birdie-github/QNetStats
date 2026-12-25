@@ -131,6 +131,24 @@ void Configure::setupAppearanceControls() {
 	form->addRow(mChartTransparentBackground);
 }
 
+void Configure::selectInterface(const QString &interfaceName) {
+	if (interfaceName.isEmpty())
+		return;
+	if (!isVisible()) {
+		mPendingInterface = interfaceName;
+		return;
+	}
+	for (int i = 0; i < mInterfaces->count(); ++i) {
+		auto *item = mInterfaces->item(i);
+		if (item->data(Qt::UserRole).toString() == interfaceName) {
+			mInterfaces->setCurrentItem(item);
+			mInterfaces->scrollToItem(item);
+			return;
+		}
+	}
+	refreshInterfacesList(interfaceName);
+}
+
 void Configure::showEvent(QShowEvent *event) {
 	if (event->spontaneous()) {
 		QDialog::showEvent(event);
@@ -141,7 +159,8 @@ void Configure::showEvent(QShowEvent *event) {
 		mTheme->clear();
 		mTheme->addItems(IconTheme::availableThemes());
 	}
-	const QString selected = mCurrentItem;
+	const QString selected = mPendingInterface.isEmpty() ? mCurrentItem : mPendingInterface;
+	mPendingInterface.clear();
 	mCurrentItem.clear();
 	mConfig.clear();
 	QSettings settings;
@@ -149,20 +168,17 @@ void Configure::showEvent(QShowEvent *event) {
 	for (const QString &name : monitored)
 		if (!QNetStats::interfaceIsIgnored(name))
 			QNetStats::readInterfaceConfig(name, &mConfig[name]);
-	refreshInterfaces();
-	for (int i = 0; i < mInterfaces->count(); ++i) {
-		auto *item = mInterfaces->item(i);
-		if (item->data(Qt::UserRole).toString() == selected) {
-			mInterfaces->setCurrentItem(item);
-			break;
-		}
-	}
+	refreshInterfacesList(selected);
 	QDialog::showEvent(event);
 }
 
 void Configure::refreshInterfaces() {
+	refreshInterfacesList(mCurrentItem);
+}
+
+void Configure::refreshInterfacesList(const QString &preferred) {
 	storeCurrentOptions();
-	const QString selected = mCurrentItem;
+	const QString selected = preferred;
 	// Drop cached entries as well as excluding newly discovered devices.
 	for (auto it = mConfig.begin(); it != mConfig.end();) {
 		if (QNetStats::interfaceIsIgnored(it.key()))
@@ -199,6 +215,8 @@ void Configure::refreshInterfaces() {
 		if (!current)
 			current = mInterfaces->item(0);
 		mInterfaces->setCurrentItem(current);
+		if (current)
+			mInterfaces->scrollToItem(current);
 	}
 	mCurrentItem.clear();
 	changeInterface(current);
