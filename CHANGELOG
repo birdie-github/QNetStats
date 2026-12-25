@@ -1,3 +1,13 @@
+Version 2.6.0
+- Added an interactive hover crosshair to the traffic chart (in both normal and compact modes) that snaps to actual measured intervals and displays exact RX/TX rates and relative age in a fixed-corner HUD that automatically dodges the cursor.
+- Opening Configure Interfaces from an interface's tray icon (or the fallback window) now selects that interface directly instead of always highlighting the first one.
+- Anchored interface status notifications to the originating interface's own tray icon whenever it is visible.
+- Added a Menu button to the trayless fallback window sharing the full tray menu (Interface History, Configure Interfaces, Preferences, About, and Quit).
+- Automatically selected the Wireless icon theme by default for Linux Wi-Fi adapters with predictable names (`wlp*`, `wlo*`, `wlx*`).
+- Scaled the Statistics chart axis font relative to the dialog font for better legibility on high-DPI and accessibility-scaled displays, and switched Configure and Statistics to native platform button layouts.
+- Switched Windows CI packages to official signed Qt 6.12.1 binaries with verified checksums and Authenticode signatures, removing dozens of unnecessary bundled MSYS2 DLLs.
+- Internal cleanup: separated Linux/Windows/macOS backend code into `src/platform/`, unified Linux sysfs sampling, refactored internal controllers to `QObject`, encapsulated chart/view state, tightened config range clamping, wrapped remaining UI strings for translation, and standardized code formatting.
+
 Version 2.5.0
 - Added a Preferences dialog with cross-platform autostart on login (Linux XDG/AppImage, Windows Run registry key, macOS LaunchAgent), configurable chart history size (10-1000 samples), and configurable chart scroll framerate (1-240 fps).
 - Added system tray icon ordering preferences (Automatic, Interfaces -> Stats, Stats -> Interfaces, Grouped by interface) with a configurable ordering delay (50-999 ms).
