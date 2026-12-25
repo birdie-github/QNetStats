@@ -3,8 +3,8 @@
 
 #include "configure.h"
 #include "preferences.h"
-#include <QHash>
 #include <QList>
+#include <QMap>
 #include <QObject>
 #include <QPointer>
 #include <QSystemTrayIcon>
@@ -55,7 +55,7 @@ private:
         bool operator==(const TrayIconSlot &other) const;
     };
 
-    typedef QHash<QString, QNetStatsView *> TrayIconMap;
+    using TrayIconMap = QMap<QString, QNetStatsView *>;
     QSystemTrayIcon *mBackupTrayIcon = nullptr;
     QMenu *mBackupContextMenu = nullptr;
     QMenu *mBackupStatisticsMenu = nullptr;

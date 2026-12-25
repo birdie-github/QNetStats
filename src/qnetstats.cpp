@@ -153,10 +153,7 @@ void QNetStats::addInterfaceHistoryMenu(QMenu *menu) {
     auto *history = menu->addMenu(tr("Interface History"));
     connect(history, &QMenu::aboutToShow, this, [this, history]() {
         history->clear();
-        QStringList names = mViews.keys();
-        names.sort();
-        for (const QString &name : names) {
-            auto *view = mViews.value(name);
+        for (auto *view : std::as_const(mViews)) {
             QString label = view->displayName();
             label.replace(QLatin1Char('&'), QStringLiteral("&&"));
             history->addAction(label, view, &QNetStatsView::showInterfaceHistory);
@@ -167,15 +164,12 @@ void QNetStats::addInterfaceHistoryMenu(QMenu *menu) {
 void QNetStats::checkTrayIconsAvailable() {
     updateFallbackWindow();
     mBackupStatisticsMenu->clear();
-    QStringList names = mViews.keys();
-    names.sort();
     bool anyVisible = false;
-    for (const QString &name : names) {
-        auto *view = mViews.value(name);
+    for (auto *view : std::as_const(mViews)) {
         mBackupStatisticsMenu->addAction(view->displayName(), view, &QNetStatsView::showStatistics);
         anyVisible |= view->trayIconVisible();
     }
-    mBackupStatisticsMenu->setEnabled(!names.isEmpty());
+    mBackupStatisticsMenu->setEnabled(!mViews.isEmpty());
     mBackupTrayIcon->setVisible(!anyVisible);
     syncTrayIconOrder(false);
 }
@@ -281,8 +275,7 @@ void QNetStats::updateFallbackWindow() {
         return;
     }
 
-    QStringList names = mViews.keys();
-    names.sort();
+    const QStringList names = mViews.keys();
     QStringList displayed;
     for (int i = 0; i < mFallbackInterfaces->count(); ++i)
         displayed.append(mFallbackInterfaces->item(i)->data(Qt::UserRole).toString());
@@ -356,26 +349,23 @@ void QNetStats::syncTrayIconOrder(bool force) {
         return;
     }
 
-    QStringList names = mViews.keys();
-    names.sort();
     QList<TrayIconSlot> desired;
     auto appendSlot = [&desired](QNetStatsView *view, bool isText) {
         if (isText ? view->shouldShowTextIcon() : view->shouldShowActivityIcon())
             desired.append({view, isText});
     };
     if (mTrayIconOrder == TrayIconOrder::InterfacesFirst) {
-        for (const QString &name : names)
-            appendSlot(mViews.value(name), false);
-        for (const QString &name : names)
-            appendSlot(mViews.value(name), true);
+        for (auto *view : std::as_const(mViews))
+            appendSlot(view, false);
+        for (auto *view : std::as_const(mViews))
+            appendSlot(view, true);
     } else if (mTrayIconOrder == TrayIconOrder::StatsFirst) {
-        for (const QString &name : names)
-            appendSlot(mViews.value(name), true);
-        for (const QString &name : names)
-            appendSlot(mViews.value(name), false);
+        for (auto *view : std::as_const(mViews))
+            appendSlot(view, true);
+        for (auto *view : std::as_const(mViews))
+            appendSlot(view, false);
     } else {
-        for (const QString &name : names) {
-            QNetStatsView *view = mViews.value(name);
+        for (auto *view : std::as_const(mViews)) {
             appendSlot(view, false);
             appendSlot(view, true);
         }
