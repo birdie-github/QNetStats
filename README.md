@@ -95,14 +95,15 @@ refresh. Update intervals can be selected from 100 ms to 60 seconds.
 
 ## Smooth chart scrolling
 
-The chart scrolls continuously at approximately 30 frames per second, revealing
-new segments over one measurement interval. Its vertical scale and maximum-speed
-label transition together. Traces use crisp one-pixel strokes and move in whole
-device-pixel steps to avoid antialiasing shimmer. Bounded curves round the bends
-while passing through the samples without overshooting their values. This adds about one sampling interval of visual delay
-without changing sampled values or the immediate, unsmoothed tray text rates.
-Animation stops while the chart is hidden and resumes from the current history
-when shown again.
+The chart scrolls continuously at 30 frames per second by default (configurable
+from 1 to 240 fps in **Preferences**), revealing new segments over one
+measurement interval. Its vertical scale and maximum-speed label transition
+together. Traces use crisp one-pixel strokes and move in whole device-pixel
+steps to avoid antialiasing shimmer. Bounded curves round the bends while
+passing through the samples without overshooting their values. This adds about
+one sampling interval of visual delay without changing sampled values or the
+immediate, unsmoothed tray text rates. Animation stops while the chart is hidden
+and resumes from the current history when shown again.
 
 ## Compact chart mode
 
@@ -167,13 +168,31 @@ MyTheme/
   themes. If a configured theme is later removed or invalid, QNetStats falls
   back to the interface's default theme (`Wireless` or `Classic`).
 
+## Preferences
+
+Every tray menu provides a global **Preferences** dialog with application-wide
+options:
+
+- **Start automatically on login**: manages an XDG autostart `.desktop` entry on
+  Linux (pointing to the AppImage file when running from one), a `Run` registry
+  entry on Windows, or a LaunchAgent plist on macOS.
+- **Systray items ordering** and **Ordering delay**: choose between
+  `Automatic (system default)`, `Interfaces -> Stats`, `Stats -> Interfaces`,
+  and `Grouped by interface`. Non-automatic modes re-register affected tray
+  icons sequentially using the configured delay (50–999 ms, default 100 ms);
+  ordering behavior depends on the system tray panel.
+- **Statistics Chart**: configure the chart **History size** (10–1000 samples,
+  default 50) and **Scroll framerate** (1–240 fps, default 30 fps).
+
 ## Settings
 
-Interface settings store only values that differ from their defaults. Apply or OK
-also removes existing default-valued entries; resetting an option to its default
-removes its override. Color comparisons ignore differences in spelling or case.
-The monitored-interface list is saved separately as application state. Omitted
-options follow the application's defaults, including future default changes.
+Per-interface settings store only values that differ from their defaults. Apply
+or OK also removes existing default-valued entries; resetting an option to its
+default removes its override. Color comparisons ignore differences in spelling
+or case. The monitored-interface list is saved separately as application state.
+Omitted per-interface options follow the application's defaults, including
+future default changes. Global **Preferences** settings and the Statistics tab
+scope selection are written explicitly to the configuration file.
 
 ## Screenshots:
 
@@ -263,8 +282,9 @@ These packages are ad-hoc signed, without Developer ID signing or notarization;
 Gatekeeper may require approval when opening a downloaded app.
 
 QNetStats runs in the menu bar without a Dock icon. Click an interface icon and
-choose **Statistics** to open its window; **Configure Interfaces**, **About**, and
-**Quit** are available from every icon. Traffic counters use the native
+choose **Statistics** to open its window; **Configure Interfaces**,
+**Preferences**, **About**, and **Quit** are available from every icon. Traffic
+counters use the native
 `NET_RT_IFLIST2` sysctl API with 64-bit byte and packet counters, without root
 privileges. Interface availability uses its native index; connection state uses
 Qt's up/running flags and native media status where supported, with a flag-based
@@ -294,8 +314,9 @@ that kit's compiler and `windeployqt`. The `AUTO` selection works on Windows too
 
 The compiler must match the Qt kit; an MSVC Qt kit cannot be used with MinGW.
 `windeployqt` copies the Qt libraries and plugins needed to run the executable.
-The Windows CI workflow builds an x64 Qt6 package on pushes and pull requests
-to `main`, and can also be run manually. Download the
+The Windows CI workflow builds an x64 Qt6 package bundling official signed Qt 6
+libraries (with verified checksums and Authenticode signatures) on pushes and
+pull requests to `main`, and can also be run manually. Download the
 `QNetStats-Windows-x64-Qt6-<commit>` artifact from the workflow run, extract the
 entire archive, and run `qnetstats.exe`. Keep the DLLs and plugin folders beside
 the executable. Artifacts are retained for 14 days.
@@ -309,7 +330,7 @@ settings under `HKEY_CURRENT_USER\Software\QNetStats\QNetStats` by default.
 
 ## Notes / Caveats:
 
- - The supported platforms are Linux and Windows 10/11.
+ - The supported platforms are Linux, Windows 10/11, and macOS.
  - Linux dummy interfaces are excluded from configuration and monitoring, including renamed dummy devices. Missing saved entries named `dummy` followed by digits are also excluded. Other virtual interfaces, including VPNs, remain available.
  - Without a system tray, a fallback window provides access to statistics, configuration, and Quit. Closing that window exits the app while no tray is available.
  - The original translations have not yet been incorporated, though the files remain in this repository

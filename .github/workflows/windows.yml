@@ -33,30 +33,55 @@ jobs:
       - name: Install Windows build dependencies
         uses: msys2/setup-msys2@v2
         with:
-          msystem: UCRT64
+          # Qt's official MinGW build links MSVCRT.
+          msystem: MINGW64
           update: true
           install: >-
-            mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-cmake
-            mingw-w64-ucrt-x86_64-ninja
-            mingw-w64-ucrt-x86_64-qt6-base
-            mingw-w64-ucrt-x86_64-qt6-svg
-            mingw-w64-ucrt-x86_64-ntldd
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-ntldd
+
+      - name: Install signed Qt 6.12.1 for MinGW x64
+        shell: pwsh
+        run: |
+          $root = "$env:RUNNER_TEMP/qt-sdk"
+          $repo = 'https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_mingw'
+          $archives = @{
+            qtbase = '3331d18efd754166872246e04e32e25809f748a487f04cf2ca3d7d37945e21ae'
+            qtsvg  = 'e270a1f19a031429c2c717a63ddb2d2190f6ac78b25705eb9014c2e45915ea43'
+          }
+          foreach ($module in $archives.Keys) {
+            $package = 'qt.qt6.6121.win64_mingw'
+            $name = "6.12.1-0-202611180427$module-Windows-Windows_11_24H2-Mingw-Windows-Windows_11_24H2-X86_64.7z"
+            $file = "$env:RUNNER_TEMP/$name"
+            curl.exe -fsSL --retry 3 --proto '=https' "$repo/$package/$name" -o $file
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash $file).Hash -ne $archives[$module]) {
+              throw "Failed to download or verify $name"
+            }
+            7z x -y "-o$root" $file | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Failed to extract $name" }
+          }
+          Set-Content "$root/bin/qt.conf" "[Paths]`nPrefix=.." -Encoding ascii
 
       - name: Build ${{ env.PROJECT_NAME }}
         run: |
           set -euo pipefail
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_QT=6
+          qt_sdk="$(cygpath -m "$RUNNER_TEMP")/qt-sdk"
+          export PATH="$(cygpath -u "$RUNNER_TEMP")/qt-sdk/bin:$PATH"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_QT=6 -DCMAKE_PREFIX_PATH="$qt_sdk"
           cmake --build build --parallel "$(nproc)"
 
       - name: Deploy Qt and runtime dependencies
         run: |
           set -euo pipefail
+          export PATH="$(cygpath -u "$RUNNER_TEMP")/qt-sdk/bin:$PATH"
           deploy_dir=build/package
           mkdir -p "$deploy_dir"
           cp "build/$PROJECT_BINARY.exe" "$deploy_dir/"
           cp COPYING "$deploy_dir/LICENSE.txt"
-          windeployqt6 \
+          windeployqt \
+            --no-patchqt \
             --release \
             --compiler-runtime \
             --no-translations \
@@ -64,27 +89,52 @@ jobs:
             --verbose 1 \
             "$deploy_dir/$PROJECT_BINARY.exe"
 
-          # windeployqt handles Qt plugins; ntldd also finds the libraries
-          # supplied by MSYS2 that Qt and those plugins depend on.
+          # windeployqt handles Qt plugins; ntldd finds the MinGW runtime
+          # libraries from MSYS2 that the binary and Qt depend on.
           find "$deploy_dir" \( -iname '*.exe' -o -iname '*.dll' \) -print0 |
           while IFS= read -r -d '' binary; do
-            ntldd -R "$binary"
-          done > build/runtime-dependencies.txt
+            ntldd -R "$binary" 2>/dev/null || true
+          done |
           awk '$2 == "=>" {
+            name=$1
             path=$3
             gsub(/\\/, "/", path)
-            if (tolower(path) ~ /\/ucrt64\/bin\//)
-              print $1
-          }' build/runtime-dependencies.txt |
+            if (tolower(path) ~ /\/mingw64\/bin\//)
+              print name
+          }' |
           sort -fu |
           while IFS= read -r dll; do
-            src="/ucrt64/bin/$dll"
-            test -f "$src"
-            if [ ! -f "$deploy_dir/$dll" ]; then
-              cp -a "$src" "$deploy_dir/"
+            src="/mingw64/bin/$dll"
+            if [ -f "$src" ]; then
+              if [ ! -f "$deploy_dir/$dll" ]; then
+                cp -a "$src" "$deploy_dir/"
+                echo "Copied $dll"
+              fi
+            else
+              echo "WARNING: unresolved MSYS2 dependency: $dll"
             fi
           done
-          test -f "$deploy_dir/platforms/qwindows.dll"
+
+      - name: Verify deployed Qt signatures
+        shell: pwsh
+        run: |
+          $target = (Resolve-Path 'build/package').Path
+          foreach ($required in 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'Qt6Network.dll',
+                                'Qt6Svg.dll', 'platforms/qwindows.dll',
+                                'imageformats/qsvg.dll', 'iconengines/qsvgicon.dll') {
+            if (!(Test-Path "$target/$required" -PathType Leaf)) { throw "Missing $required" }
+          }
+          foreach ($dll in Get-ChildItem $target -Recurse -Filter '*.dll' -File) {
+            $relative = [IO.Path]::GetRelativePath($target, $dll.FullName)
+            if ($dll.Name -notlike 'Qt6*.dll' -and
+                !(Test-Path "$env:RUNNER_TEMP/qt-sdk/plugins/$relative")) { continue }
+            $sig = Get-AuthenticodeSignature -LiteralPath $dll.FullName
+            $publisher = $sig.SignerCertificate?.GetNameInfo('SimpleName', $false)
+            if ($sig.Status -ne 'Valid' -or $publisher -ne 'The Qt Company Oy') {
+              throw "Unexpected signature on $relative ($($sig.Status), $publisher)"
+            }
+            Write-Host "Verified $relative ($publisher)"
+          }
 
       - name: Upload Windows package
         uses: actions/upload-artifact@v4
