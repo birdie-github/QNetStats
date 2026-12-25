@@ -210,10 +210,14 @@ void Chart::mouseMoveEvent(QMouseEvent *event) {
         QWidget::mouseMoveEvent(event);
         return;
     }
-    const QPoint pos = mouseLocalPos(event);
-    if (!mHoverActive || pos != mHoverPos) {
+    const int x = mouseLocalPos(event).x();
+    if (!mHoverActive) {
         mHoverActive = true;
-        mHoverPos = pos;
+        mHoverXPos = x;
+        mHudOnRight = (x < width() / 2);
+        update();
+    } else if (x != mHoverXPos) {
+        mHoverXPos = x;
         update();
     }
     QWidget::mouseMoveEvent(event);
@@ -283,7 +287,7 @@ void Chart::paintEvent(QPaintEvent *event) {
         if (mHoverActive) {
             const double xLogical = xPhys / ratio;
             if (xLogical >= -0.5 && xLogical <= right + 0.5) {
-                const double dist = std::abs(xLogical - mHoverPos.x());
+                const double dist = std::abs(xLogical - mHoverXPos);
                 if (dist <= hoverDistance) {
                     hoverDistance = dist;
                     hoverIndex = i;
@@ -339,7 +343,7 @@ void Chart::paintEvent(QPaintEvent *event) {
     paint.setBrush(mUploadColor);
     paint.drawEllipse(QPointF(hoverX, hoverUploadY), dotRadius, dotRadius);
 
-    // Translucent HUD callout for the measured interval.
+    // Corner-anchored translucent HUD callout with fixed width and smart dodge.
     const QLocale loc = locale();
     const qint64 stepsAgo = qint64(sampleCount - 1 - hoverIndex);
     const QString timeText = formatRelativeAge(loc, stepsAgo * mUpdateIntervalMs);
@@ -359,10 +363,11 @@ void Chart::paintEvent(QPaintEvent *event) {
     constexpr int swatchGap = 5;
     constexpr int valueGap = 10;
     constexpr int margin = 6;
-    constexpr int crosshairGap = 10;
+    constexpr int dodgePad = 16;
 
     const int labelWidth = std::max(metrics.horizontalAdvance(rxLabel), metrics.horizontalAdvance(txLabel));
-    const int valueWidth = std::max(metrics.horizontalAdvance(rxValue), metrics.horizontalAdvance(txValue));
+    const int minValueWidth = metrics.horizontalAdvance(QStringLiteral("999.99 MiB/s"));
+    const int valueWidth = std::max({minValueWidth, metrics.horizontalAdvance(rxValue), metrics.horizontalAdvance(txValue)});
     const int dataRowWidth = swatchSize + swatchGap + labelWidth + valueGap + valueWidth;
     const int timeWidth = metrics.horizontalAdvance(timeText);
 
@@ -373,25 +378,36 @@ void Chart::paintEvent(QPaintEvent *event) {
     const int cardHeight = showTime ? fullHeight : compactHeight;
     const int cardWidth = padX * 2 + (showTime ? std::max(dataRowWidth, timeWidth) : dataRowWidth);
 
-    double cardX = hoverX + crosshairGap;
-    if (cardX + cardWidth + margin > width())
-        cardX = hoverX - crosshairGap - cardWidth;
-    cardX = std::clamp(cardX, double(margin), std::max(double(margin), double(width() - cardWidth - margin)));
+    const int leftEdgeLimit = margin + cardWidth + dodgePad;
+    const int rightEdgeLimit = width() - margin - cardWidth - dodgePad;
+    if (leftEdgeLimit < rightEdgeLimit) {
+        if (!mHudOnRight && hoverX < leftEdgeLimit)
+            mHudOnRight = true;
+        else if (mHudOnRight && hoverX > rightEdgeLimit)
+            mHudOnRight = false;
+    } else {
+        const int center = width() / 2;
+        if (!mHudOnRight && hoverX < center - dodgePad)
+            mHudOnRight = true;
+        else if (mHudOnRight && hoverX > center + dodgePad)
+            mHudOnRight = false;
+    }
 
-    const double topLimit = (mOverlayTopInset + margin + cardHeight + margin <= height())
-        ? double(mOverlayTopInset + margin)
-        : double(margin);
-    const double bottomLimit = std::max(topLimit, double(height() - cardHeight - margin));
-    const double cardY = std::clamp(mHoverPos.y() - cardHeight / 2.0, topLimit, bottomLimit);
+    const int cardX = mHudOnRight
+        ? std::max(margin, width() - cardWidth - margin)
+        : margin;
+    const int cardY = (mOverlayTopInset + margin + cardHeight + margin <= height())
+        ? (mOverlayTopInset + margin)
+        : margin;
 
-    const QRectF cardRect(cardX, cardY, cardWidth, cardHeight);
+    const QRectF cardRect(cardX + 0.5, cardY + 0.5, cardWidth - 1.0, cardHeight - 1.0);
     paint.setPen(QPen(QColor(255, 255, 255, 50), 1.0));
     paint.setBrush(QColor(22, 22, 26, 215));
     paint.drawRoundedRect(cardRect, 5.0, 5.0);
 
-    int rowY = int(std::round(cardY)) + padY;
-    const int contentLeft = int(std::round(cardX)) + padX;
-    const int contentRight = int(std::round(cardX)) + cardWidth - padX;
+    int rowY = cardY + padY;
+    const int contentLeft = cardX + padX;
+    const int contentRight = cardX + cardWidth - padX;
 
     if (showTime) {
         paint.setPen(QColor(180, 184, 194));

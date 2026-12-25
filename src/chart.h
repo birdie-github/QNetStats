@@ -3,7 +3,6 @@
 
 #include <QColor>
 #include <QElapsedTimer>
-#include <QPoint>
 #include <QVector>
 #include <QWidget>
 #include <functional>
@@ -62,7 +61,8 @@ private:
     double mScaleStart = 0.0, mScaleTarget = 0.0;
     int mAnimationDuration = 1;
     bool mHoverActive = false;
-    QPoint mHoverPos;
+    int mHoverXPos = 0;
+    bool mHudOnRight = false;
     int mOverlayTopInset = 0;
 
     double animationProgress() const;
