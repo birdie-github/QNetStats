@@ -7,6 +7,7 @@
 #include <QWidget>
 #include <functional>
 #include "configure.h"
+#include "preferences.h"
 
 class QPaintEvent;
 class QShowEvent;
@@ -22,7 +23,8 @@ struct ChartSnapshot {
 class Chart : public QWidget {
 Q_OBJECT
 public:
-    Chart(const ViewOptions &options, std::function<ChartSnapshot()> historyProvider, int frameRate = 30);
+    Chart(const ViewOptions &options, std::function<ChartSnapshot()> historyProvider,
+          int frameRate = GlobalPreferences::DefaultChartFrameRate);
     void setAppearance(const ViewOptions &options);
     void setFrameRate(int fps);
     void sampleUpdated(double uploadSpeed, double downloadSpeed, double maxSpeed, bool reset);

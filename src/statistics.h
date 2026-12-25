@@ -6,6 +6,7 @@
 #include <QElapsedTimer>
 #include <QPoint>
 #include <QSize>
+#include "preferences.h"
 
 class QNetStatsView;
 struct ViewOptions;
@@ -24,7 +25,7 @@ class QVBoxLayout;
 class Statistics : public QDialog {
 Q_OBJECT
 public:
-    explicit Statistics(QNetStatsView *parent, int chartFrameRate = 30);
+    explicit Statistics(QNetStatsView *parent, int chartFrameRate = GlobalPreferences::DefaultChartFrameRate);
     void applyViewOptions(const ViewOptions &options);
     void setChartFrameRate(int fps);
 

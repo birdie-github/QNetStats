@@ -94,7 +94,7 @@ void Configure::setupInterfaceControls() {
 
     mUpdateInterval = new QSpinBox(mConfigurationGroup);
     mUpdateInterval->setSuffix(tr("ms"));
-    mUpdateInterval->setRange(100, 60000);
+    mUpdateInterval->setRange(ViewOptions::MinUpdateInterval, ViewOptions::MaxUpdateInterval);
     mUpdateInterval->setValue(ViewOptions::DefaultUpdateInterval);
     form->addRow(tr("Update interval:"), mUpdateInterval);
 

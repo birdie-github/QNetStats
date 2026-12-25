@@ -76,7 +76,7 @@ void Chart::setAppearance(const ViewOptions &options) {
 }
 
 void Chart::setFrameRate(int fps) {
-    const int clamped = std::clamp(fps, 1, 240);
+    const int clamped = std::clamp(fps, GlobalPreferences::MinChartFrameRate, GlobalPreferences::MaxChartFrameRate);
     mFrameTimer->setInterval(std::max(1, int(std::lround(1000.0 / clamped))));
 }
 

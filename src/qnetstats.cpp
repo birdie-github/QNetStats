@@ -465,9 +465,10 @@ void QNetStats::readInterfaceConfig(const QString &ifName, ViewOptions *opts) {
     QSettings settings;
     const ViewOptions defaults = defaultInterfaceOptions(ifName);
     settings.beginGroup(ifName);
-    opts->mUpdateInterval = settings.value("UpdateInterval", defaults.mUpdateInterval).toInt();
-    if (opts->mUpdateInterval <= 0)
-        opts->mUpdateInterval = defaults.mUpdateInterval;
+    const int interval = settings.value("UpdateInterval", defaults.mUpdateInterval).toInt();
+    opts->mUpdateInterval = interval <= 0
+        ? defaults.mUpdateInterval
+        : std::clamp(interval, ViewOptions::MinUpdateInterval, ViewOptions::MaxUpdateInterval);
     opts->mMonitoring = settings.value("Monitoring", defaults.mMonitoring).toBool();
     opts->mNotifications = settings.value("DisplayNotifications", defaults.mNotifications).toBool();
     opts->mFlashOnDisconnect = settings.value("FlashOnDisconnect", defaults.mFlashOnDisconnect).toBool();

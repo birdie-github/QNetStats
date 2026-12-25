@@ -9,6 +9,8 @@
 
 struct ViewOptions {
     static constexpr int DefaultUpdateInterval = 500;
+    static constexpr int MinUpdateInterval = 100;
+    static constexpr int MaxUpdateInterval = 60000;
 
     // general
     int mUpdateInterval;
